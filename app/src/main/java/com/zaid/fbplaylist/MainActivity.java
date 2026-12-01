@@ -2451,7 +2451,7 @@ public class MainActivity extends android.app.Activity {
         if (w != null) w.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
     }
 
-    static final String DEFAULT_UPD_URL = "https://raw.githubusercontent.com/zapks-cloud/fbplaylist-update/main/update.json";
+    static final String DEFAULT_UPD_URL = "https://raw.githubusercontent.com/zapks-cloud/fb-playlist/main/update.json";
 
     /** In-app update page: check a manifest, download, verify, then Android's own install confirmation. */
     String updUrl() {

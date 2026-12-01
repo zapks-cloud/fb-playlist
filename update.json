@@ -1,0 +1,7 @@
+{
+  "versionCode": 57,
+  "versionName": "7.10.10",
+  "apkUrl": "https://github.com/zapks-cloud/fb-playlist/releases/download/v7.10.10/fbplaylist-7.10.10.apk",
+  "sha256": "1e260c46e88c3605c0e2fbba4f2aabebf404a9fa36b40251e7ae974259fca674",
+  "notes": "YouTube sign-in with an on-phone Google account (optional), more YouTube client identities, clearer errors."
+}
