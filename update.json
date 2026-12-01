@@ -1,7 +1,7 @@
 {
-  "versionCode": 60,
-  "versionName": "7.10.13",
-  "apkUrl": "https://github.com/zapks-cloud/fb-playlist/releases/download/v7.10.13/fbplaylist-7.10.13.apk",
-  "sha256": "34efda2c3355f49732439e7a1a2683d8e5bba7b2b24bb424a56519700c402544",
-  "notes": "YouTube: after signing in from Settings, the app now uses that session to find streams, and the error detail says whether a session was used."
+  "versionCode": 61,
+  "versionName": "7.10.14",
+  "apkUrl": "https://github.com/zapks-cloud/fb-playlist/releases/download/v7.10.14/fbplaylist-7.10.14.apk",
+  "sha256": "cf90a0931b41a19136ec8af192ddb81a691dc5a0d83288452049328153d75dee",
+  "notes": "New update prompt in the app's style. YouTube: status bar hides in landscape until the controls show, YouTube's own overlays are covered, no blurred side bars."
 }

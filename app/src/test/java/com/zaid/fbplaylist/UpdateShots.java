@@ -25,6 +25,15 @@ public class UpdateShots extends ScreenShots {
         Updater.installer = Updater::install; Updater.canInstall = Updater::mayInstall;
     }
 
+    @Test public void updPrompt() throws Exception {
+        new java.io.File("/tmp/shots").mkdirs();
+        MainActivity a = start();
+        a.showUpdatePrompt("7.99.0", "New: the app checks for updates when it opens.");
+        assertNotNull(findText(top(), Button.class, a.getString(R.string.upd_auto_now)));
+        assertNotNull(findText(top(), Button.class, a.getString(R.string.upd_auto_later)));
+        snapDialog("upd_prompt", true);
+    }
+
     /** Drives the real update page with the real buttons; only the network, file verification and Android installer are replaced. */
     @Test public void updFlow() throws Exception {
         new java.io.File("/tmp/shots").mkdirs();

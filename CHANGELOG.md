@@ -4,6 +4,13 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 and versions follow [Semantic Versioning](https://semver.org/) (`MAJOR.MINOR.PATCH`; Android `versionCode` increases with every release).
 The detailed per-build notes of the early 3.x to 7.9 builds are in [docs/history](docs/history).
 
+## [7.10.14] - 2026-12-01
+### Changed
+- The update prompt is a sheet in the app's own style (accent badge, version, notes card, Update and Later buttons).
+- YouTube player in landscape or full screen: the status bar hides until the controls show.
+- No blurred side bars beside a video that is not 16:9: plain black.
+- Embedded YouTube player: black panels hide YouTube's own title, channel, share, watch-later, "More videos" and logo while paused and for the first seconds of playback.
+
 ## [7.10.13] - 2026-12-01
 ### Changed
 - When signed in from Settings > YouTube account, stream lookup now sends that session (cookies and SAPISIDHASH) to YouTube, and the error detail says whether a session was used.

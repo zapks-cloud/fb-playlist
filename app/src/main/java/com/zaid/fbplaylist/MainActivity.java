@@ -1159,7 +1159,7 @@ public class MainActivity extends android.app.Activity {
         float sc = Math.min((float) W / nVidW, (float) H / nVidH);
         android.widget.FrameLayout.LayoutParams lp = new android.widget.FrameLayout.LayoutParams(Math.round(nVidW * sc), Math.round(nVidH * sc), Gravity.CENTER);
         surface.setLayoutParams(lp);
-        letterboxed = Math.abs((float) W / H - (float) nVidW / nVidH) > 0.02f && !tallVideo();   // a whole-window portrait video has plain black bars, no blur
+        letterboxed = false;   // no blurred side bars: plain black beside a video that is not 16:9   // a whole-window portrait video has plain black bars, no blur
         if (!letterboxed) findViewById(R.id.video_bg).setVisibility(View.GONE);
         if (tallVideo() != tallApplied) applyLayout();
     }
@@ -1526,6 +1526,9 @@ public class MainActivity extends android.app.Activity {
     boolean landscape() { return rootView != null && rootView.getWidth() > rootView.getHeight(); }
 
     /** Controls are overlaid on a full-size video (never resized). They show on tap and hide after 3 s. */
+    /** Status bar: with the controls, except that a YouTube player in landscape or full screen hides it until the controls show (its lower bar stays on screen). */
+    boolean barsOn() { return controlsShown || (ytMode && !(fullscreen || landscape())); }
+
     boolean chromeOn() { return controlsShown || ytMode; }   // YouTube: our controls sit outside the player and stay visible
 
     void hudOff() { View hud = findViewById(R.id.hud); if (hud != null) hud.setVisibility(View.GONE); }
@@ -1579,7 +1582,7 @@ public class MainActivity extends android.app.Activity {
         setFade(topBar, chrome && !homeUp && !fullscreen && !(ytMode && W > H));
         setFade(lowerPage, chrome && !homeUp);
         findViewById(R.id.hud).setVisibility(View.GONE);   // progress and times show only with the controls
-        applySystemUi(chrome);
+        applySystemUi(barsOn());
         if (nativeMode && nVidW > 0) videoBox.post(this::fitSurface);
     }
 
@@ -1656,7 +1659,7 @@ public class MainActivity extends android.app.Activity {
 
     @Override public void onWindowFocusChanged(boolean hasFocus) {
         super.onWindowFocusChanged(hasFocus);
-        if (hasFocus) applySystemUi(chromeOn());
+        if (hasFocus) applySystemUi(barsOn());
     }
 
     void toggleFullscreen() {
@@ -1666,10 +1669,10 @@ public class MainActivity extends android.app.Activity {
         if (android.os.Build.VERSION.SDK_INT >= 26) findViewById(R.id.btn_full).setTooltipText(getString(fullscreen ? R.string.exit_fullscreen : R.string.fullscreen));
         if (fullscreen) {
             setRequestedOrientation(android.content.pm.ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE);
-            applySystemUi(chromeOn());
+            applySystemUi(barsOn());
         } else {
             releaseOrientationLock();
-            applySystemUi(chromeOn());
+            applySystemUi(barsOn());
         }
     }
     /** Back to the normal (portrait) page after the full-screen landscape lock; the lock is lifted a moment later so auto-rotate works again. */
@@ -2461,6 +2464,35 @@ public class MainActivity extends android.app.Activity {
         return u;
     }
 
+    /** The "new version" prompt, in the app's own sheet style: accent badge, version, notes card, Update (accent) and Later. */
+    void showUpdatePrompt(String versionName, String notes) {
+        LinearLayout body = new LinearLayout(this);
+        body.setOrientation(LinearLayout.VERTICAL);
+        body.setGravity(Gravity.CENTER_HORIZONTAL);
+        final ImageView badge = new ImageView(this);
+        badge.setBackgroundResource(R.drawable.bg_circle_acc);
+        badge.setImageResource(R.drawable.ic_logo_play);
+        badge.setPadding(dp(16), dp(16), dp(16), dp(16));
+        body.addView(badge, lp(dp(64), dp(64), 0, 4, 0, 12));
+        TextView ver = tv(getString(R.string.upd_available_fmt, versionName), 18, pal(R.attr.pText), R.font.tajawal_bold);
+        ver.setGravity(Gravity.CENTER);
+        body.addView(ver, lp(-1, -2, 0, 0, 0, 12));
+        if (notes != null && !notes.isEmpty()) {
+            TextView n = tv(notes, 14, pal(R.attr.pSec), R.font.tajawal_regular);
+            n.setBackground(rr(pal(R.attr.pElev), 16));
+            n.setPadding(dp(16), dp(12), dp(16), dp(12));
+            body.addView(n, lp(-1, -2, 0, 0, 0, 16));
+        }
+        final Button now = pillBtn(getString(R.string.upd_auto_now), 0);
+        final Button later = pillBtn(getString(R.string.upd_auto_later), 2);
+        body.addView(now, lp(-1, dp(56), 0, 0, 0, 0));
+        body.addView(later, lp(-1, dp(48), 0, 8, 0, 0));
+        final Dialog d = makeSheet(getString(R.string.upd_auto_title), null, null, body);
+        now.setOnClickListener(v -> { d.dismiss(); showUpdate(true); });
+        later.setOnClickListener(v -> d.dismiss());
+        d.show();
+    }
+
     private boolean updAutoChecked;
 
     /** Once per app launch: look for a new version in the background and offer it in a dialog (Update now / Later). Silent when offline or up to date. */
@@ -2480,10 +2512,7 @@ public class MainActivity extends android.app.Activity {
             h.post(() -> {
                 if (isDestroyed() || isFinishing()) return;
                 String vn = r.versionName.isEmpty() ? String.valueOf(r.versionCode) : r.versionName;
-                new AlertDialog.Builder(this).setTitle(R.string.upd_auto_title)
-                    .setMessage(getString(R.string.upd_available_fmt, vn) + (r.notes.isEmpty() ? "" : "\n\n" + r.notes))
-                    .setPositiveButton(R.string.upd_auto_now, (d, w) -> showUpdate(true))
-                    .setNegativeButton(R.string.upd_auto_later, null).show();
+                showUpdatePrompt(vn, r.notes);
             });
         }, "upd-auto").start();
     }
