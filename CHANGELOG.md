@@ -4,6 +4,13 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 and versions follow [Semantic Versioning](https://semver.org/) (`MAJOR.MINOR.PATCH`; Android `versionCode` increases with every release).
 The detailed per-build notes of the early 3.x to 7.9 builds are in [docs/history](docs/history).
 
+## [7.10.18] - 2026-12-01
+### Changed
+- Rotating the phone no longer reloads a playing YouTube video; it only re-lays it out and keeps playing.
+- Sound and picture now start together (the embed starts muted and is unmuted and rewound to the start when the picture is shown).
+- YouTube start: if the embed has not started after 14 s it restarts itself once before showing an error.
+- The 6-hour shortcut to the embed now also applies when the phone-side player fails during playback.
+
 ## [7.10.17] - 2026-12-01
 ### Changed
 - YouTube: after the phone-side chain fails once, the app goes straight to the embedded player for 6 hours (no more ~10 s wait first).

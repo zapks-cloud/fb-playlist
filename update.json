@@ -1,7 +1,7 @@
 {
-  "versionCode": 64,
-  "versionName": "7.10.17",
-  "apkUrl": "https://github.com/zapks-cloud/fb-playlist/releases/download/v7.10.17/fbplaylist-7.10.17.apk",
-  "sha256": "65d13eec1c7e6db1916ad8562db14aaf9bdf5e7a5a9d14336a81b4401d25c61c",
-  "notes": "YouTube: faster start (no long wait first), spinner until the first picture, the video no longer jumps when the controls show, cover for YouTube's start overlay, small diagnostic line."
+  "versionCode": 65,
+  "versionName": "7.10.18",
+  "apkUrl": "https://github.com/zapks-cloud/fb-playlist/releases/download/v7.10.18/fbplaylist-7.10.18.apk",
+  "sha256": "7a480dc85c51950bc5456199bb05e93dbf7e72cb020e5711b067d82a1b09a6f1",
+  "notes": "YouTube: rotation keeps the video playing, sound and picture start together, the embed restarts itself once if it stalls."
 }

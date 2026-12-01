@@ -8,7 +8,7 @@
 #sh{position:absolute;left:0;top:0;width:100%;height:100%;z-index:3;background:transparent}
 #dbg{position:absolute;left:50%;bottom:2px;transform:translateX(-50%);z-index:5;pointer-events:none;font:10px monospace;color:#fff;background:rgba(0,0,0,.6);padding:1px 4px}
 #tp{position:absolute;left:0;top:0;width:100%;height:22%;background:#000;z-index:2;pointer-events:none;display:none}</style></head>
-<body><div id="p"></div><div id="cv"></div><div id="tp"></div><div id="sh"></div><div id="dbg">v7.10.17</div>
+<body><div id="p"></div><div id="cv"></div><div id="tp"></div><div id="sh"></div><div id="dbg">v7.10.18</div>
 <script>
 (function(){
   var ID = '__YT_ID__', TOKEN = '__YT_TOKEN__', RESUME = Math.floor(parseFloat('__YT_POS__') || 0);
@@ -19,7 +19,7 @@
   var player = null, started = false, timer = null;
 
   var taps = 0, lastS = '-';
-  function dbg() { var c = document.getElementById('cv'), d = document.getElementById('dbg'); if (d) d.textContent = 'v7.10.17 s=' + lastS + ' cv=' + (c && c.style.display !== 'none' ? 'on' : 'off') + ' tap=' + taps; }
+  function dbg() { var c = document.getElementById('cv'), d = document.getElementById('dbg'); if (d) d.textContent = 'v7.10.18 s=' + lastS + ' cv=' + (c && c.style.display !== 'none' ? 'on' : 'off') + ' tap=' + taps; }
   setInterval(dbg, 500);
   function post(o) {
     try { o.t = TOKEN; window.fbBridge.postMessage(JSON.stringify(o)); } catch (e) {}
@@ -55,7 +55,7 @@
       playerVars: {autoplay: 1, controls: 0, disablekb: 1, fs: 0, modestbranding: 1, rel: 0, playsinline: 1,
                    iv_load_policy: 3, start: RESUME, enablejsapi: 1, origin: (location.origin && location.origin !== "null") ? location.origin : "https://com.zaid.fbplaylist"},
       events: {
-        onReady: function () { post({e: 'ready'}); try { player.playVideo(); } catch (e) {} },
+        onReady: function () { post({e: 'ready'}); try { player.mute(); player.playVideo(); } catch (e) {} },   // muted until the picture is shown, so sound and picture start together
         onStateChange: function (ev) {
           var s = ev.data; lastS = s;
           // YouTube draws its own title, channel, share, watch-later, "More videos" and logo whenever the player is not playing (and the title for a few seconds at the start). The embed has no switch for them, so black panels cover the player in those moments.
@@ -63,7 +63,7 @@
           if (s === 1) { clearTimeout(window.__cv); window.__cv = setTimeout(function () { cv.style.display = 'none'; }, started && window.__resumed ? 1200 : 2500); tp.style.display = 'block'; clearTimeout(window.__tp); window.__tp = setTimeout(function () { tp.style.display = 'none'; }, 5000); }
           else if (s !== 3) { clearTimeout(window.__cv); cv.style.display = 'block'; tp.style.display = 'none'; }
           if (s === 1) {
-            if (!started) { started = true; setTimeout(function () { post({e: 'started'}); }, 2700); }   // the app shows the picture only after YouTube's own start overlay is gone
+            if (!started) { started = true; setTimeout(function () { try { player.seekTo(RESUME, true); player.unMute(); } catch (e) {} post({e: 'started'}); }, 2700); }   // the app shows the picture only after YouTube's own start overlay is gone
             else { window.__resumed = true; post({e: 'continued'}); }
             if (!timer) timer = setInterval(tick, 1000);
             tick();

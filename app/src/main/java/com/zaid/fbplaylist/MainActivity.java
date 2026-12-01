@@ -670,7 +670,7 @@ public class MainActivity extends android.app.Activity {
     /** YouTube: first the phone-side extractor + our own player; if that fails, the embedded player below. */
     void playYoutube(String id, double resumeAt, final int my) {
         if (my != token) return;
-        ytNpDetail = "";
+        ytNpDetail = ""; ytRetried = false;
         if (!YtNative.enabled || System.currentTimeMillis() - prefs.getLong("yt_np_fail", 0) < 6 * 3600_000L) { playYoutubeEmbed(id, resumeAt, my); return; }   // the phone-side chain failed recently on this network: go straight to the embed
         ytNativeId = id; ytMode = false;
         try { web.loadUrl("about:blank"); } catch (Exception ignored) { }
@@ -691,6 +691,7 @@ public class MainActivity extends android.app.Activity {
         }, "yt-native").start();
     }
 
+    boolean ytRetried;
     void playYoutubeEmbed(String id, double resumeAt, final int my) {
         if (my != token) return;
         ytNativeId = null;
@@ -718,6 +719,7 @@ public class MainActivity extends android.app.Activity {
                 } catch (Exception e) { showError(getString(R.string.err_load), ERR_NET); }
             });
         }, "yt-oembed").start();
+        h.postDelayed(() -> { if (my == token && ytMode && !ytDirect && !started && currentError == null && !ytRetried) { ytRetried = true; playYoutubeEmbed(id, resumeAt, my); } }, 14000);
         h.postDelayed(() -> { if (my == token && ytMode && !ytDirect && !started && currentError == null) showError(getString(R.string.err_load) + "\n[yt timeout, oembed " + ytOembed + (ytNpDetail.isEmpty() ? "" : ", " + ytNpDetail) + "]", ERR_NET); }, LOAD_TIMEOUT_MS);
     }
 
@@ -951,7 +953,7 @@ public class MainActivity extends android.app.Activity {
                 // Fallback ladder: adaptive -> fixed video+audio -> single file -> fresh links once (they expire) -> visible error.
                 if (nCur < 2 && effectiveMode(r, nCur + 1) > nCur) { nMode = nCur + 1; startNative(r, pos, my, null); }
                 else if (FbResolver.canFallBackToSd(r, nCur, nSdTried)) { nSdTried = true; nMode = 2; startNative(r, pos, my, null); }   // HD file failed (for example a codec this phone lacks): the SD file
-                else if (ytNativeId != null) { String yid = ytNativeId; ytNpDetail = "np play " + YtNative.lastClient + " " + e.getErrorCodeName(); releasePlayer(); web.setVisibility(View.VISIBLE); playYoutubeEmbed(yid, pos, my); }
+                else if (ytNativeId != null) { String yid = ytNativeId; prefs.edit().putLong("yt_np_fail", System.currentTimeMillis()).apply(); ytNpDetail = "np play " + YtNative.lastClient + " " + e.getErrorCodeName(); releasePlayer(); web.setVisibility(View.VISIBLE); playYoutubeEmbed(yid, pos, my); }
                 else if (!nRefetched) { nRefetched = true; nMode = 0; releasePlayerKeepSurface(); resolveNative(my, pos); }
                 else { releasePlayer(); web.setVisibility(View.VISIBLE); showError(getString(R.string.err_load) + "\n[" + modeName(nCur) + ": " + e.getErrorCodeName() + "]", ERR_NET); }
             }
@@ -1704,6 +1706,7 @@ public class MainActivity extends android.app.Activity {
         rootView.post(this::applyLayout);
         if (nativeMode && started) { fitSurface(); return; }
         if (emptyPanel.getVisibility() == View.VISIBLE) return;   // Home is showing (for example the portrait lock after closing a full-screen video): rotation must not start a video
+        if (ytMode && started) return;   // the embed is 100% wide: rotation only re-lays it out, the video keeps playing
         if (!store.items.isEmpty() && (started || currentError == null)) go(idx, lastPos);
     }
 
