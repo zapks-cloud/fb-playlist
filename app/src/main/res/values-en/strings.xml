@@ -217,4 +217,7 @@
     <string name="yt_step_token">3/3 Google accepted, loading the YouTube page…</string>
     <string name="yt_err_chooser">The account list could not be opened on this phone.</string>
     <string name="yt_err_token">Google refused to link the account directly, opening the sign-in page.</string>
+    <string name="upd_auto_title">Update available</string>
+    <string name="upd_auto_now">Update</string>
+    <string name="upd_auto_later">Later</string>
 </resources>

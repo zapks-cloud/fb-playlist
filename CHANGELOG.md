@@ -4,6 +4,12 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 and versions follow [Semantic Versioning](https://semver.org/) (`MAJOR.MINOR.PATCH`; Android `versionCode` increases with every release).
 The detailed per-build notes of the early 3.x to 7.9 builds are in [docs/history](docs/history).
 
+## [7.10.12] - 2026-12-01
+### Added
+- On launch the app checks for a new version in the background and offers it in a dialog (Update / Later).
+### Fixed
+- An update address saved by 7.9.x (the retired manifest repository) no longer hides new releases.
+
 ## [7.10.11] - 2026-12-01
 ### Fixed
 - Settings > YouTube account: the sign-in page never opened (the dialog was built but not shown). It now opens.

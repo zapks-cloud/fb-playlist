@@ -217,4 +217,7 @@
     <string name="yt_step_token">٣/٣ وافقت جوجل، جارٍ تحميل صفحة يوتيوب…</string>
     <string name="yt_err_chooser">تعذّر فتح قائمة الحسابات في هذا الهاتف.</string>
     <string name="yt_err_token">رفضت جوجل ربط الحساب مباشرة، سأفتح صفحة تسجيل الدخول.</string>
+    <string name="upd_auto_title">يتوفر تحديث جديد</string>
+    <string name="upd_auto_now">التحديث</string>
+    <string name="upd_auto_later">لاحقًا</string>
 </resources>

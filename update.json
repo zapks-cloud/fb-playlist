@@ -1,7 +1,7 @@
 {
-  "versionCode": 58,
-  "versionName": "7.10.11",
-  "apkUrl": "https://github.com/zapks-cloud/fb-playlist/releases/download/v7.10.11/fbplaylist-7.10.11.apk",
-  "sha256": "190fa3a89f74b2360316b25b7d26d229b7a2ee7d93bc64dd870ee1d27af6da82",
-  "notes": "Fixes the YouTube account button in Settings (the sign-in page did not open) and shows each sign-in step."
+  "versionCode": 59,
+  "versionName": "7.10.12",
+  "apkUrl": "https://github.com/zapks-cloud/fb-playlist/releases/download/v7.10.12/fbplaylist-7.10.12.apk",
+  "sha256": "4e0e8e38385554e6fe87b7a7c734e9ddff922cc52b7ef787741dcf87ec9db2cf",
+  "notes": "New: the app now checks for updates when it opens and offers them (Update / Later). Fixes updates being hidden by an old saved update address."
 }

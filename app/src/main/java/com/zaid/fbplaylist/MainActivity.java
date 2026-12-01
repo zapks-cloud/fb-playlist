@@ -1708,7 +1708,7 @@ public class MainActivity extends android.app.Activity {
         web.onPause();
     }
     @Override protected void onStop() { super.onStop(); saveProgress(); if (player != null) player.pause(); }
-    @Override protected void onResume() { super.onResume(); bg = false; web.onResume(); if (started && isPausedNow()) showControls(); }
+    @Override protected void onResume() { super.onResume(); bg = false; autoUpdateCheck(); web.onResume(); if (started && isPausedNow()) showControls(); }
     @Override protected void onDestroy() {
         h.removeCallbacksAndMessages(null);
         releasePlayer(); dropPre();
@@ -2456,7 +2456,36 @@ public class MainActivity extends android.app.Activity {
     /** In-app update page: check a manifest, download, verify, then Android's own install confirmation. */
     String updUrl() {
         String u = prefs.getString("upd_url", "");
-        return u.isEmpty() ? DEFAULT_UPD_URL : u;
+        // A URL saved by 7.9.x points at the retired manifest repo, which would hide new releases: treat it as "use the default".
+        if (u.isEmpty() || u.contains("/fbplaylist-update/")) return DEFAULT_UPD_URL;
+        return u;
+    }
+
+    private boolean updAutoChecked;
+
+    /** Once per app launch: look for a new version in the background and offer it in a dialog (Update now / Later). Silent when offline or up to date. */
+    void autoUpdateCheck() {
+        if (updAutoChecked) return;
+        updAutoChecked = true;
+        final String url = updUrl();
+        final int cur;
+        int vc = 0;
+        try { vc = getPackageManager().getPackageInfo(getPackageName(), 0).versionCode; } catch (Exception ignored) { }
+        cur = vc;
+        new Thread(() -> {
+            Updater.Info inf = null;
+            try { inf = Updater.parse(Updater.fetch.get(url)); } catch (Exception ignored) { }
+            final Updater.Info r = inf;
+            if (!Updater.newer(r, cur)) return;
+            h.post(() -> {
+                if (isDestroyed() || isFinishing()) return;
+                String vn = r.versionName.isEmpty() ? String.valueOf(r.versionCode) : r.versionName;
+                new AlertDialog.Builder(this).setTitle(R.string.upd_auto_title)
+                    .setMessage(getString(R.string.upd_available_fmt, vn) + (r.notes.isEmpty() ? "" : "\n\n" + r.notes))
+                    .setPositiveButton(R.string.upd_auto_now, (d, w) -> showUpdate(true))
+                    .setNegativeButton(R.string.upd_auto_later, null).show();
+            });
+        }, "upd-auto").start();
     }
 
     /** True when the app's WebView holds a YouTube sign-in (the SAPISID cookie exists). Only the cookie name is checked, never its value. */
@@ -2556,7 +2585,9 @@ public class MainActivity extends android.app.Activity {
         d.show();
     }
 
-    void showUpdate() {
+    void showUpdate() { showUpdate(false); }
+
+    void showUpdate(boolean autoCheck) {
         final LinearLayout body = new LinearLayout(this);
         body.setOrientation(LinearLayout.VERTICAL);
         body.setPadding(dp(16), dp(8), dp(16), dp(24));
@@ -2667,6 +2698,7 @@ public class MainActivity extends android.app.Activity {
         d.show();
         Window w = d.getWindow();
         if (w != null) w.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
+        if (autoCheck) check.performClick();
     }
 
     View spacer(int hDp) { View v = new View(this); v.setLayoutParams(new LinearLayout.LayoutParams(-1, dp(hDp))); return v; }
