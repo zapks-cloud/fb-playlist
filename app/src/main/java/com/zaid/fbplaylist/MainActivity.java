@@ -2496,6 +2496,8 @@ public class MainActivity extends android.app.Activity {
         out.setVisibility(ytSignedIn() ? View.VISIBLE : View.GONE);
         final WebView[] holder = {null};
         d.setOnDismissListener(x -> { acctResult = null; try { android.webkit.CookieManager.getInstance().flush(); if (holder[0] != null) { holder[0].stopLoading(); holder[0].destroy(); } } catch (Exception ignored) { } });
+        final java.util.function.Consumer<Integer> step = id -> status.setText(getString(id));
+        final java.util.function.BiConsumer<Integer, Throwable> fail = (id, t) -> status.setText(getString(id) + "\n" + (t == null ? "" : t.getClass().getSimpleName() + ": " + String.valueOf(t.getMessage())));
         final Runnable refresh = () -> { boolean on = ytSignedIn(); status.setText(on ? R.string.yt_acct_on : R.string.yt_acct_off); out.setVisibility(on ? View.VISIBLE : View.GONE); };
         final java.util.function.Consumer<String> openWeb = url -> {
             in.setVisibility(View.GONE); out.setVisibility(View.GONE);
@@ -2517,12 +2519,13 @@ public class MainActivity extends android.app.Activity {
         };
         final String cont = android.net.Uri.encode("https://m.youtube.com/");
         in.setOnClickListener(v -> {
+            step.accept(R.string.yt_step_tap);
             android.content.Intent pick;
             try { pick = android.accounts.AccountManager.newChooseAccountIntent(null, null, new String[]{"com.google"}, null, null, null, null); }
-            catch (Throwable t) { openWeb.accept("https://accounts.google.com/ServiceLogin?service=youtube&continue=" + cont); return; }
+            catch (Throwable t) { fail.accept(R.string.yt_err_chooser, t); openWeb.accept("https://accounts.google.com/ServiceLogin?service=youtube&continue=" + cont); return; }
             acctResult = r1 -> {
                 String name = r1 == null ? null : r1.getStringExtra(android.accounts.AccountManager.KEY_ACCOUNT_NAME);
-                if (name == null) { Toast.makeText(this, R.string.yt_acct_none, Toast.LENGTH_LONG).show(); return; }
+                if (name == null) { status.setText(R.string.yt_acct_none); Toast.makeText(this, R.string.yt_acct_none, Toast.LENGTH_LONG).show(); return; }
                 final String fallback = "https://accounts.google.com/ServiceLogin?service=youtube&continue=" + cont + "&Email=" + android.net.Uri.encode(name);
                 status.setText(getString(R.string.yt_acct_working, name));
                 final android.accounts.Account acct = new android.accounts.Account(name, "com.google");
@@ -2534,21 +2537,23 @@ public class MainActivity extends android.app.Activity {
                             String tok = b.getString(android.accounts.AccountManager.KEY_AUTHTOKEN);
                             if (tok != null && !tok.isEmpty()) {
                                 String url = tok.startsWith("http") ? tok : "https://accounts.google.com/MergeSession?uberauth=" + android.net.Uri.encode(tok) + "&continue=" + cont + "&source=AndroidWebLogin";
-                                openWeb.accept(url);
+                                step.accept(R.string.yt_step_token); openWeb.accept(url);
                             } else if (need != null) {
                                 acctResult = r2 -> openWeb.accept(fallback);
                                 startActivityForResult(need, REQ_GRANT);
                             } else openWeb.accept(fallback);
-                        } catch (Throwable t) { openWeb.accept(fallback); }
+                        } catch (Throwable t) { fail.accept(R.string.yt_err_token, t); openWeb.accept(fallback); }
                     }, h);
-                } catch (Throwable t) { openWeb.accept(fallback); }
+                } catch (Throwable t) { fail.accept(R.string.yt_err_token, t); openWeb.accept(fallback); }
             };
-            startActivityForResult(pick, REQ_ACCT);
+            try { startActivityForResult(pick, REQ_ACCT); step.accept(R.string.yt_step_chooser); }
+            catch (Throwable t) { fail.accept(R.string.yt_err_chooser, t); openWeb.accept("https://accounts.google.com/ServiceLogin?service=youtube&continue=" + cont); }
         });
         out.setOnClickListener(v -> {
             android.webkit.CookieManager cm = android.webkit.CookieManager.getInstance();
             cm.removeAllCookies(ok -> { cm.flush(); h.post(refresh); });
         });
+        d.show();
     }
 
     void showUpdate() {

@@ -20,8 +20,8 @@ android {
         applicationId "com.zaid.fbplaylist"
         minSdk 24
         targetSdk 34
-        versionCode 57
-        versionName "7.10.10"
+        versionCode 58
+        versionName "7.10.11"
     }
 
     signingConfigs {

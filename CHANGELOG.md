@@ -4,6 +4,12 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 and versions follow [Semantic Versioning](https://semver.org/) (`MAJOR.MINOR.PATCH`; Android `versionCode` increases with every release).
 The detailed per-build notes of the early 3.x to 7.9 builds are in [docs/history](docs/history).
 
+## [7.10.11] - 2026-12-01
+### Fixed
+- Settings > YouTube account: the sign-in page never opened (the dialog was built but not shown). It now opens.
+### Changed
+- The sign-in page shows each step (tap, account list, token) and the reason when a step fails.
+
 ## [7.10.10] - 2026-12-01
 ### Changed
 - YouTube: two more client identities are tried before NewPipeExtractor and the embedded player.

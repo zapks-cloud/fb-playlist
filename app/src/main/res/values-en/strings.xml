@@ -212,4 +212,9 @@
     <string name="yt_acct_signout">Sign out</string>
     <string name="yt_acct_working">Linking %1$s…</string>
     <string name="yt_acct_none">No account was chosen.</string>
+    <string name="yt_step_tap">1/3 Tapped, opening the account list…</string>
+    <string name="yt_step_chooser">2/3 Pick an account from the list</string>
+    <string name="yt_step_token">3/3 Google accepted, loading the YouTube page…</string>
+    <string name="yt_err_chooser">The account list could not be opened on this phone.</string>
+    <string name="yt_err_token">Google refused to link the account directly, opening the sign-in page.</string>
 </resources>

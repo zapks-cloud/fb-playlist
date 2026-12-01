@@ -212,4 +212,9 @@
     <string name="yt_acct_signout">تسجيل الخروج</string>
     <string name="yt_acct_working">جارٍ ربط الحساب %1$s…</string>
     <string name="yt_acct_none">لم يتم اختيار حساب.</string>
+    <string name="yt_step_tap">١/٣ تم الضغط، جارٍ فتح قائمة الحسابات…</string>
+    <string name="yt_step_chooser">٢/٣ اختر حسابًا من القائمة</string>
+    <string name="yt_step_token">٣/٣ وافقت جوجل، جارٍ تحميل صفحة يوتيوب…</string>
+    <string name="yt_err_chooser">تعذّر فتح قائمة الحسابات في هذا الهاتف.</string>
+    <string name="yt_err_token">رفضت جوجل ربط الحساب مباشرة، سأفتح صفحة تسجيل الدخول.</string>
 </resources>
