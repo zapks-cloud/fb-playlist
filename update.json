@@ -1,7 +1,7 @@
 {
-  "versionCode": 62,
-  "versionName": "7.10.15",
-  "apkUrl": "https://github.com/zapks-cloud/fb-playlist/releases/download/v7.10.15/fbplaylist-7.10.15.apk",
-  "sha256": "657229c6ba589f7f3ddf4292f7c6c89dab0c13227c8622908a8ce74c9c31e61a",
-  "notes": "YouTube playback: working seek bar with time, YouTube's own buttons no longer appear on tap, controls fade after a few seconds."
+  "versionCode": 63,
+  "versionName": "7.10.16",
+  "apkUrl": "https://github.com/zapks-cloud/fb-playlist/releases/download/v7.10.16/fbplaylist-7.10.16.apk",
+  "sha256": "d7117e690585ad649518c28b77af632b1dae2f15d533caaefdb5b254460d7933",
+  "notes": "YouTube player: black cover also for the first seconds of playback, plus a small diagnostic line (version, state, cover, taps) at the bottom."
 }

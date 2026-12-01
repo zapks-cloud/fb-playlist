@@ -6,8 +6,9 @@
 #p{position:absolute;left:0;top:0;width:100%;height:100%;border:0}
 #cv{position:absolute;left:0;top:0;width:100%;height:100%;background:#000;z-index:2;pointer-events:none}
 #sh{position:absolute;left:0;top:0;width:100%;height:100%;z-index:3;background:transparent}
+#dbg{position:absolute;left:50%;bottom:2px;transform:translateX(-50%);z-index:5;pointer-events:none;font:10px monospace;color:#fff;background:rgba(0,0,0,.6);padding:1px 4px}
 #tp{position:absolute;left:0;top:0;width:100%;height:22%;background:#000;z-index:2;pointer-events:none;display:none}</style></head>
-<body><div id="p"></div><div id="cv"></div><div id="tp"></div><div id="sh"></div>
+<body><div id="p"></div><div id="cv"></div><div id="tp"></div><div id="sh"></div><div id="dbg">v7.10.16</div>
 <script>
 (function(){
   var ID = '__YT_ID__', TOKEN = '__YT_TOKEN__', RESUME = Math.floor(parseFloat('__YT_POS__') || 0);
@@ -17,13 +18,16 @@
   }
   var player = null, started = false, timer = null;
 
+  var taps = 0, lastS = '-';
+  function dbg() { var c = document.getElementById('cv'), d = document.getElementById('dbg'); if (d) d.textContent = 'v7.10.16 s=' + lastS + ' cv=' + (c && c.style.display !== 'none' ? 'on' : 'off') + ' tap=' + taps; }
+  setInterval(dbg, 500);
   function post(o) {
     try { o.t = TOKEN; window.fbBridge.postMessage(JSON.stringify(o)); } catch (e) {}
   }
   if (!/^[A-Za-z0-9_-]{11}$/.test(ID)) { post({e: 'yterror', code: 2}); return; }
 
   // A transparent layer takes every touch, so YouTube's own pause button, share, watch-later and "More videos" never get a tap to show themselves. A tap asks the app to show or hide its own controls.
-  document.getElementById('sh').addEventListener('click', function () { post({e: 'tap'}); });
+  document.getElementById('sh').addEventListener('click', function () { taps++; post({e: 'tap'}); });
 
   function cur() { try { return player.getCurrentTime() || 0; } catch (e) { return 0; } }
   function dur() { try { return player.getDuration() || 0; } catch (e) { return 0; } }
@@ -53,11 +57,11 @@
       events: {
         onReady: function () { post({e: 'ready'}); try { player.playVideo(); } catch (e) {} },
         onStateChange: function (ev) {
-          var s = ev.data;
+          var s = ev.data; lastS = s;
           // YouTube draws its own title, channel, share, watch-later, "More videos" and logo whenever the player is not playing (and the title for a few seconds at the start). The embed has no switch for them, so black panels cover the player in those moments.
           var cv = document.getElementById('cv'), tp = document.getElementById('tp');
-          if (s === 1) { cv.style.display = 'none'; tp.style.display = 'block'; clearTimeout(window.__tp); window.__tp = setTimeout(function () { tp.style.display = 'none'; }, 5000); }
-          else if (s !== 3) { cv.style.display = 'block'; tp.style.display = 'none'; }
+          if (s === 1) { clearTimeout(window.__cv); window.__cv = setTimeout(function () { cv.style.display = 'none'; }, 2500); tp.style.display = 'block'; clearTimeout(window.__tp); window.__tp = setTimeout(function () { tp.style.display = 'none'; }, 5000); }
+          else if (s !== 3) { clearTimeout(window.__cv); cv.style.display = 'block'; tp.style.display = 'none'; }
           if (s === 1) {
             if (!started) { started = true; post({e: 'started'}); }
             else post({e: 'continued'});

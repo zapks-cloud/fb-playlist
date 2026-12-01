@@ -4,6 +4,11 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 and versions follow [Semantic Versioning](https://semver.org/) (`MAJOR.MINOR.PATCH`; Android `versionCode` increases with every release).
 The detailed per-build notes of the early 3.x to 7.9 builds are in [docs/history](docs/history).
 
+## [7.10.16] - 2026-12-01
+### Changed
+- Embedded YouTube player: the black cover now stays for the first 2.5 seconds of playback, when YouTube shows its own buttons and logo.
+- A small diagnostic line at the bottom of the embedded player shows the version, the player state, whether the cover is on and the tap count (temporary).
+
 ## [7.10.15] - 2026-12-01
 ### Added
 - Embedded YouTube player: a working seek bar with position and duration (drag to jump).
