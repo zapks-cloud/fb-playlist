@@ -1,7 +1,7 @@
 {
-  "versionCode": 59,
-  "versionName": "7.10.12",
-  "apkUrl": "https://github.com/zapks-cloud/fb-playlist/releases/download/v7.10.12/fbplaylist-7.10.12.apk",
-  "sha256": "4e0e8e38385554e6fe87b7a7c734e9ddff922cc52b7ef787741dcf87ec9db2cf",
-  "notes": "New: the app now checks for updates when it opens and offers them (Update / Later). Fixes updates being hidden by an old saved update address."
+  "versionCode": 60,
+  "versionName": "7.10.13",
+  "apkUrl": "https://github.com/zapks-cloud/fb-playlist/releases/download/v7.10.13/fbplaylist-7.10.13.apk",
+  "sha256": "34efda2c3355f49732439e7a1a2683d8e5bba7b2b24bb424a56519700c402544",
+  "notes": "YouTube: after signing in from Settings, the app now uses that session to find streams, and the error detail says whether a session was used."
 }

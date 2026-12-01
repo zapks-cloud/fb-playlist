@@ -41,6 +41,7 @@ final class YtNative {
                 boolean first = true;
                 for (String v : e.getValue()) { if (first) c.setRequestProperty(e.getKey(), v); else c.addRequestProperty(e.getKey(), v); first = false; }
             }
+            addSession(r.url(), c);
             if (!ua) c.setRequestProperty("User-Agent", "Mozilla/5.0 (Windows NT 10.0; rv:128.0) Gecko/20100101 Firefox/128.0");
             byte[] body = r.dataToSend();
             if (body != null) { c.setDoOutput(true); try (OutputStream o = c.getOutputStream()) { o.write(body); } }
@@ -61,6 +62,59 @@ final class YtNative {
             c.disconnect();
             return new Response(code, c.getResponseMessage(), hs, text, last);
         }
+    }
+
+
+    /** The YouTube session of the app's own sign-in (the WebView cookie jar), or "" when not signed in. Read only, never logged. */
+    static String sessionCookies() {
+        try { String c = android.webkit.CookieManager.getInstance().getCookie("https://www.youtube.com"); return c == null ? "" : c; }
+        catch (Throwable t) { return ""; }
+    }
+
+    static boolean hasSession() { String c = sessionCookies(); return c.contains("SAPISID="); }
+
+    private static String cookie(String all, String name) {
+        for (String part : all.split(";")) { part = part.trim(); if (part.startsWith(name + "=")) return part.substring(name.length() + 1); }
+        return null;
+    }
+
+    private static String sha1(String s) throws Exception {
+        byte[] d = java.security.MessageDigest.getInstance("SHA-1").digest(s.getBytes("UTF-8"));
+        StringBuilder b = new StringBuilder(); for (byte x : d) b.append(String.format("%02x", x)); return b.toString();
+    }
+
+    /** Authorization header YouTube's web clients expect for a signed-in session (SAPISIDHASH of time, cookie and origin). Null without a session. */
+    static String sapisidHash(String all) {
+        try {
+            long ts = System.currentTimeMillis() / 1000L;
+            String origin = "https://www.youtube.com";
+            StringBuilder out = new StringBuilder();
+            String a = cookie(all, "SAPISID"); String a1 = cookie(all, "__Secure-1PAPISID"); String a3 = cookie(all, "__Secure-3PAPISID");
+            if (a == null) a = a3 != null ? a3 : a1;
+            if (a == null) return null;
+            out.append("SAPISIDHASH ").append(ts).append('_').append(sha1(ts + " " + a + " " + origin));
+            if (a1 != null) out.append(" SAPISID1PHASH ").append(ts).append('_').append(sha1(ts + " " + a1 + " " + origin));
+            if (a3 != null) out.append(" SAPISID3PHASH ").append(ts).append('_').append(sha1(ts + " " + a3 + " " + origin));
+            return out.toString();
+        } catch (Throwable t) { return null; }
+    }
+
+    /** Adds the signed-in session to requests that go to YouTube itself (never to other hosts), when the user signed in from Settings. */
+    private static void addSession(String url, HttpURLConnection c) {
+        try {
+            String host = new URL(url).getHost();
+            if (!(host.equals("www.youtube.com") || host.equals("m.youtube.com") || host.equals("youtube.com"))) return;
+            String all = sessionCookies();
+            if (!all.contains("SAPISID=") && !all.contains("__Secure-3PAPISID=")) return;
+            c.setRequestProperty("Cookie", all);
+            String auth = sapisidHash(all);
+            if (auth != null) {
+                c.setRequestProperty("Authorization", auth);
+                c.setRequestProperty("X-Goog-AuthUser", "0");
+                c.setRequestProperty("Origin", "https://www.youtube.com");
+                c.setRequestProperty("X-Origin", "https://www.youtube.com");
+            }
+        } catch (Throwable ignored) { }
     }
 
     /** Client that produced the streams (shown in detail lines) and the User-Agent its stream URLs expect. */
@@ -187,9 +241,17 @@ final class YtNative {
     /** Tries the YouTube app identities one by one, then NewPipeExtractor. The exception text says what each one answered. */
     static FbResolver.Result resolveAll(String id) throws Exception {
         StringBuilder why = new StringBuilder();
+        final boolean session = hasSession();
+        why.append("session:").append(session ? "used " : "none ");
+        if (session) {   // signed in from Settings: let NewPipeExtractor (web client) use that session first
+            try { FbResolver.Result r = resolve(id); lastClient = "NP+session"; playUa = null; return r; }
+            catch (Throwable t) { why.append("NPs:").append(t.getClass().getSimpleName()).append(' '); }
+        }
         for (String[] cl : CLIENTS) { FbResolver.Result r = viaClient(id, cl, why); if (r != null) return r; }
-        try { FbResolver.Result r = resolve(id); lastClient = "NP"; playUa = null; return r; }
-        catch (Throwable t) { why.append("NP:").append(t.getClass().getSimpleName()); }
+        if (!session) {
+            try { FbResolver.Result r = resolve(id); lastClient = "NP"; playUa = null; return r; }
+            catch (Throwable t) { why.append("NP:").append(t.getClass().getSimpleName()); }
+        }
         throw new Exception(why.toString().trim());
     }
 

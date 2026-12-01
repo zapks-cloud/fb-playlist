@@ -4,6 +4,10 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 and versions follow [Semantic Versioning](https://semver.org/) (`MAJOR.MINOR.PATCH`; Android `versionCode` increases with every release).
 The detailed per-build notes of the early 3.x to 7.9 builds are in [docs/history](docs/history).
 
+## [7.10.13] - 2026-12-01
+### Changed
+- When signed in from Settings > YouTube account, stream lookup now sends that session (cookies and SAPISIDHASH) to YouTube, and the error detail says whether a session was used.
+
 ## [7.10.12] - 2026-12-01
 ### Added
 - On launch the app checks for a new version in the background and offers it in a dialog (Update / Later).
