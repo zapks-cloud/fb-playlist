@@ -4,6 +4,13 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 and versions follow [Semantic Versioning](https://semver.org/) (`MAJOR.MINOR.PATCH`; Android `versionCode` increases with every release).
 The detailed per-build notes of the early 3.x to 7.9 builds are in [docs/history](docs/history).
 
+## [7.10.17] - 2026-12-01
+### Changed
+- YouTube: after the phone-side chain fails once, the app goes straight to the embedded player for 6 hours (no more ~10 s wait first).
+- The loading spinner stays until the first picture is shown, instead of a black screen.
+- The YouTube player keeps the full screen and never moves; the controls float over it instead of pushing it.
+- The first start waits until YouTube's own start overlay has gone before the picture appears.
+
 ## [7.10.16] - 2026-12-01
 ### Changed
 - Embedded YouTube player: the black cover now stays for the first 2.5 seconds of playback, when YouTube shows its own buttons and logo.

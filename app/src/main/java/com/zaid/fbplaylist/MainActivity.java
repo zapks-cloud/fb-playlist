@@ -671,7 +671,7 @@ public class MainActivity extends android.app.Activity {
     void playYoutube(String id, double resumeAt, final int my) {
         if (my != token) return;
         ytNpDetail = "";
-        if (!YtNative.enabled) { playYoutubeEmbed(id, resumeAt, my); return; }
+        if (!YtNative.enabled || System.currentTimeMillis() - prefs.getLong("yt_np_fail", 0) < 6 * 3600_000L) { playYoutubeEmbed(id, resumeAt, my); return; }   // the phone-side chain failed recently on this network: go straight to the embed
         ytNativeId = id; ytMode = false;
         try { web.loadUrl("about:blank"); } catch (Exception ignored) { }
         web.setVisibility(View.INVISIBLE);
@@ -685,6 +685,7 @@ public class MainActivity extends android.app.Activity {
                 if (my != token) return;
                 if (fr != null) { startNative(fr, resumeAt, my, null); return; }
                 ytNativeId = null; ytNpDetail = "np " + fw;
+                prefs.edit().putLong("yt_np_fail", System.currentTimeMillis()).apply();
                 playYoutubeEmbed(id, resumeAt, my);
             });
         }, "yt-native").start();
@@ -693,9 +694,9 @@ public class MainActivity extends android.app.Activity {
     void playYoutubeEmbed(String id, double resumeAt, final int my) {
         if (my != token) return;
         ytNativeId = null;
-        ytMode = true; overlay.setVisibility(View.GONE); loadingView.setVisibility(View.GONE);
+        ytMode = true; overlay.setVisibility(View.GONE);
         applyLayout();
-        web.setVisibility(View.VISIBLE);
+        showLoadingText(getString(R.string.resolving)); web.setVisibility(View.INVISIBLE);   // the spinner stays up until the first picture
         try { android.webkit.CookieManager.getInstance().setAcceptThirdPartyCookies(web, true); } catch (Exception ignored) { }
         setYtUa(true);
         ytOembed = 0; ytDirect = false; ytId = id; ytResume = resumeAt;
@@ -1239,6 +1240,7 @@ public class MainActivity extends android.app.Activity {
                 } else if (!started) {
                     if (!paused && ct > 0) {
                         started = true; playing = true; currentError = null;
+                    if (ytMode) web.setVisibility(View.VISIBLE);
                         loadingView.setVisibility(View.GONE);
                         statePanel.setVisibility(View.GONE);
                         keepScreen(true); updatePlayIcon();
@@ -1285,6 +1287,7 @@ public class MainActivity extends android.app.Activity {
             switch (e) {
                 case "started":
                     started = true; playing = true; currentError = null;
+                    if (ytMode) web.setVisibility(View.VISIBLE);
                     loadingView.setVisibility(View.GONE);
                     statePanel.setVisibility(View.GONE);
                     overlay.setVisibility(ytMode ? View.GONE : View.VISIBLE);   // now taps toggle the controls (never in front of the YouTube player)
@@ -1580,11 +1583,8 @@ public class MainActivity extends android.app.Activity {
         if (!nextPending) findViewById(R.id.next_card).setVisibility(View.GONE);
         findViewById(R.id.chip).setVisibility(View.GONE);
         rootView.setBackgroundColor(Color.BLACK);
-        if (ytMode) {   // YouTube: the player gets the area between our top bar and our controls; nothing overlaps it
-            int topH = (!chrome || fullscreen || W > H) ? 0 : topBar.getHeight() > 0 ? topBar.getHeight() : dp(56) + sbH;
-            lowerPage.measure(View.MeasureSpec.makeMeasureSpec(W, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(H, View.MeasureSpec.AT_MOST));
-            int botH = chrome ? lowerPage.getMeasuredHeight() : 0;
-            vp.topMargin = topH; vp.width = W; vp.height = Math.max(dp(200), H - topH - botH); vp.gravity = Gravity.TOP;
+        if (ytMode) {   // YouTube: the player keeps the full screen and never moves; our controls float over it
+            vp.topMargin = 0; vp.width = W; vp.height = H; vp.gravity = Gravity.TOP;
         } else vp.topMargin = 0;
         videoBox.setLayoutParams(vp); lowerPage.setLayoutParams(lpw);
         boolean homeUp = emptyPanel.getVisibility() == View.VISIBLE;

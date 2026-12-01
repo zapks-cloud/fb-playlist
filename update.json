@@ -1,7 +1,7 @@
 {
-  "versionCode": 63,
-  "versionName": "7.10.16",
-  "apkUrl": "https://github.com/zapks-cloud/fb-playlist/releases/download/v7.10.16/fbplaylist-7.10.16.apk",
-  "sha256": "d7117e690585ad649518c28b77af632b1dae2f15d533caaefdb5b254460d7933",
-  "notes": "YouTube player: black cover also for the first seconds of playback, plus a small diagnostic line (version, state, cover, taps) at the bottom."
+  "versionCode": 64,
+  "versionName": "7.10.17",
+  "apkUrl": "https://github.com/zapks-cloud/fb-playlist/releases/download/v7.10.17/fbplaylist-7.10.17.apk",
+  "sha256": "65d13eec1c7e6db1916ad8562db14aaf9bdf5e7a5a9d14336a81b4401d25c61c",
+  "notes": "YouTube: faster start (no long wait first), spinner until the first picture, the video no longer jumps when the controls show, cover for YouTube's start overlay, small diagnostic line."
 }

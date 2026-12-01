@@ -18,12 +18,8 @@ public class YoutubeShots extends ScreenShots {
     /** The player rectangle must not intersect our top bar or our controls. */
     void assertNoOverlap(MainActivity a, boolean fs) {
         android.widget.FrameLayout.LayoutParams vp = (android.widget.FrameLayout.LayoutParams) a.videoBox.getLayoutParams();
-        int H = a.rootView.getHeight();
-        a.lowerPage.measure(View.MeasureSpec.makeMeasureSpec(a.rootView.getWidth(), View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(H, View.MeasureSpec.AT_MOST));
-        int botH = a.lowerPage.getMeasuredHeight();
-        assertTrue("player ends above the controls: " + (vp.topMargin + vp.height) + " <= " + (H - botH), vp.topMargin + vp.height <= H - botH + 1);
-        if (!fs && a.rootView.getWidth() < a.rootView.getHeight()) assertTrue("player starts below the top bar: " + vp.topMargin + " >= " + a.topBar.getHeight(), vp.topMargin >= a.topBar.getHeight());
-        assertTrue("YouTube minimum 200x200", vp.height >= a.dp(200) - 1 && vp.width >= a.dp(200));
+        assertEquals("the YouTube player never moves", 0, vp.topMargin);
+        assertEquals("the YouTube player keeps the full height", a.rootView.getHeight(), vp.height);
     }
 
     @Test public void ytBotWallOpensYoutubeInOneTap() throws Exception {
@@ -63,7 +59,7 @@ public class YoutubeShots extends ScreenShots {
         b.performClick(); ShadowLooper.idleMainLooper();
         assertTrue(a.store.single);
         assertTrue("goes to the YouTube path", a.ytMode);
-        assertEquals("no loading panel over YouTube", View.GONE, a.loadingView.getVisibility());
+        assertEquals("spinner stays until the first picture", View.VISIBLE, a.loadingView.getVisibility());
         assertNotNull(a.shared.find(YT));
         // pretend the embedded player reported it started (event path used by yt.html)
         a.onPlayerEvent("{\"t\":\"" + a.token + "\",\"e\":\"started\"}");
