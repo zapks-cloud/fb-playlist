@@ -1,0 +1,1 @@
+Public assets only. Icons: Google Material Symbols (Apache-2.0) https://github.com/google/material-design-icons . Font: Tajawal (SIL OFL 1.1) https://github.com/google/fonts/tree/main/ofl/tajawal . Add android:autoMirrored="true" to skip_next/skip_previous/queue_music vectors for RTL. Copy res/ into app/src/main/res/.

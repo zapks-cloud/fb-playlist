@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>html,body{margin:0;padding:0;background:#000;overflow:hidden;height:100%}
+#box{display:flex;justify-content:center;align-items:center;width:100%;height:100%}</style></head>
+<body><div id="fb-root"></div><div id="box"></div>
+<script>
+(function(){
+  var q = new URLSearchParams(location.search);
+  var HREF = q.get('h') || '';
+  var TOKEN = q.get('t') || '0';
+  var RESUME = parseFloat(q.get('p') || '0') || 0;
+  var player = null, resumed = false, progressTimer = null;
+
+  function post(o) {
+    try { o.t = TOKEN; window.fbBridge.postMessage(JSON.stringify(o)); } catch (e) {}
+  }
+  // Only canonical Facebook video/reel URLs are embedded.
+  var OK = /^https:\/\/www\.facebook\.com\/(reel\/[0-9]+|[0-9A-Za-z.]+\/videos\/[0-9]+\/?)$/;
+  if (!OK.test(HREF)) { post({e: 'error', why: 'badurl'}); return; }
+
+  window.ctl = {
+    play: function () { try { player && player.play(); } catch (e) {} },
+    pause: function () { try { player && player.pause(); } catch (e) {} },
+    unmute: function () { try { player && player.unmute(); } catch (e) {} }
+  };
+
+  var w = window.innerWidth > window.innerHeight ? Math.round(window.innerHeight * 0.5625) : window.innerWidth;
+  var div = document.createElement('div');
+  div.className = 'fb-video';
+  div.setAttribute('data-href', HREF);
+  div.setAttribute('data-width', String(w));
+  div.setAttribute('data-allowfullscreen', 'true');
+  div.setAttribute('data-autoplay', 'true');
+  document.getElementById('box').appendChild(div);
+
+  window.fbAsyncInit = function () {
+    FB.init({xfbml: true, version: 'v19.0'});
+    FB.Event.subscribe('xfbml.ready', function (m) {
+      if (m.type !== 'video') return;
+      player = m.instance;
+      post({e: 'ready'});
+      player.subscribe('startedPlaying', function () {
+        try { player.unmute(); } catch (e) {}
+        if (RESUME > 2 && !resumed) { resumed = true; try { player.seek(RESUME); } catch (e) {} }
+        post({e: 'started'});
+        if (!progressTimer) progressTimer = setInterval(function () {
+          try { post({e: 'progress', pos: player.getCurrentPosition()}); } catch (e) {}
+        }, 4000);
+      });
+      player.subscribe('paused', function () { post({e: 'paused'}); });
+      player.subscribe('continuedPlaying', function () { post({e: 'continued'}); });
+      player.subscribe('finishedPlaying', function () {
+        if (progressTimer) { clearInterval(progressTimer); progressTimer = null; }
+        post({e: 'finished'});
+      });
+      player.subscribe('error', function () { post({e: 'error', why: 'player'}); });
+      try { player.play(); } catch (e) {}
+    });
+  };
+  var s = document.createElement('script');
+  s.async = true; s.src = 'https://connect.facebook.net/en_US/sdk.js';
+  s.onerror = function () { post({e: 'error', why: 'sdk'}); };
+  document.body.appendChild(s);
+})();
+</script></body></html>

@@ -1,0 +1,54 @@
+# Changelog
+
+All notable changes are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
+and versions follow [Semantic Versioning](https://semver.org/) (`MAJOR.MINOR.PATCH`; Android `versionCode` increases with every release).
+The detailed per-build notes of the early 3.x to 7.9 builds are in [docs/history](docs/history).
+
+## [7.10.10] - 2026-12-01
+### Changed
+- YouTube: two more client identities are tried before NewPipeExtractor and the embedded player.
+### Project
+- Source published on GitHub. Release APKs are attached to GitHub Releases with a SHA-256 checksum file.
+
+## [7.10.2 - 7.10.9] - 2026-11-30 to 2026-12-01
+### Changed
+- YouTube playback moved from the embedded player to native Media3 playback: streams are resolved on the phone
+  (several YouTube client identities, then NewPipeExtractor), with the quality picker, and the embedded player
+  stays as the last fallback.
+- The in-app updater has a built-in manifest address.
+- Per-build notes for these releases were not recorded.
+
+## [7.10.1] - 2026-11-30
+### Added
+- In-app update page (Settings > App update). It reads an HTTPS JSON manifest, downloads the APK to private cache and
+  checks SHA-256, package name, a newer `versionCode` and the same signing certificate before handing it to Android.
+
+## [7.10.0] - 2026-11-30
+### Added
+- YouTube links (`watch`, `youtu.be`, shorts, live, embed) in lists and as standalone videos, played in YouTube's embedded player.
+
+## [7.9] - 2026-11-26
+### Added
+- Shared videos keep their own playback position and have a delete button.
+### Fixed
+- Playback stops when the app is left; back never starts another video.
+
+## [7.7] - 2026-11-26
+### Added
+- Player redesign with a compact bottom control strip, standalone shared videos, exit from full screen to Home.
+
+## [7.5] - 2026-11-25
+### Added
+- Sharing a Facebook video link to the app plays it as a single video outside any list.
+
+## [7.4] - 2026-11-25
+### Added
+- 15 UX specifications applied: loading and error states, 48 dp targets, tooltips and content descriptions.
+
+## [4.0] - 2026-11-24
+### Added
+- Native Media3 playback of resolved Facebook streams with a quality menu.
+
+## [3.0] - 2026-11-24
+### Added
+- First version: Facebook embedded player in a WebView with native controls and auto-advance.

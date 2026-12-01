@@ -1,0 +1,95 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Design tokens from the supplied FB Playlist design (dark) and a matching light set. -->
+    <style name="AppDark" parent="@android:style/Theme.DeviceDefault.NoActionBar">
+        <item name="pBg">#0B0D10</item>
+        <item name="pSurface">#14171C</item>
+        <item name="pElev">#1C2028</item>
+        <item name="pBorder">#262B34</item>
+        <item name="pStrong">#343B47</item>
+        <item name="pText">#F5F7FA</item>
+        <item name="pSec">#A3ABB8</item>
+        <item name="pTer">#8B94A2</item>
+        <item name="pAcc">#2E9BFF</item>
+        <item name="pOnAcc">#04111F</item>
+        <item name="android:windowBackground">#0B0D10</item>
+    </style>
+    <style name="AppLight" parent="@android:style/Theme.DeviceDefault.Light.NoActionBar">
+        <item name="pBg">#F5F7FA</item>
+        <item name="pSurface">#FFFFFF</item>
+        <item name="pElev">#EBEFF4</item>
+        <item name="pBorder">#D9DEE6</item>
+        <item name="pStrong">#C3CAD5</item>
+        <item name="pText">#14171C</item>
+        <item name="pSec">#4F5866</item>
+        <item name="pTer">#5C6573</item>
+        <item name="pAcc">#0B5CBF</item>
+        <item name="pOnAcc">#FFFFFF</item>
+        <item name="android:windowBackground">#F5F7FA</item>
+    </style>
+    <style name="IconBtn">
+        <item name="android:layout_width">48dp</item>
+        <item name="android:layout_height">48dp</item>
+        <item name="android:background">@drawable/bg_icon_touch</item>
+        <item name="android:scaleType">center</item>
+    </style>
+    <style name="CtlBtn">
+        <item name="android:layout_width">48dp</item>
+        <item name="android:layout_height">48dp</item>
+        <item name="android:background">@drawable/bg_ctl_circle</item>
+        <item name="android:scaleType">center</item>
+    </style>
+    <style name="BtnPrimary">
+        <item name="android:gravity">center</item>
+        <item name="android:minHeight">0dp</item>
+        <item name="android:minWidth">0dp</item>
+        <item name="android:includeFontPadding">false</item>
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">56dp</item>
+        <item name="android:background">@drawable/bg_pill_acc</item>
+        <item name="android:textColor">?attr/pOnAcc</item>
+        <item name="android:textSize">16sp</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:fontFamily">@font/tajawal_medium</item>
+    </style>
+    <style name="BtnSecondary">
+        <item name="android:gravity">center</item>
+        <item name="android:minHeight">0dp</item>
+        <item name="android:minWidth">0dp</item>
+        <item name="android:includeFontPadding">false</item>
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">56dp</item>
+        <item name="android:background">@drawable/bg_pill_elev</item>
+        <item name="android:textColor">?attr/pText</item>
+        <item name="android:textSize">16sp</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:fontFamily">@font/tajawal_medium</item>
+    </style>
+    <style name="BtnText">
+        <item name="android:gravity">center</item>
+        <item name="android:minHeight">0dp</item>
+        <item name="android:minWidth">0dp</item>
+        <item name="android:includeFontPadding">false</item>
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">48dp</item>
+        <item name="android:background">@android:color/transparent</item>
+        <item name="android:textColor">?attr/pSec</item>
+        <item name="android:textSize">16sp</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:fontFamily">@font/tajawal_medium</item>
+    </style>
+    <style name="SheetDark" parent="AppDark">
+        <item name="android:windowIsFloating">true</item>
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:windowNoTitle">true</item>
+        <item name="android:backgroundDimEnabled">true</item>
+        <item name="android:backgroundDimAmount">0.6</item>
+    </style>
+    <style name="SheetLight" parent="AppLight">
+        <item name="android:windowIsFloating">true</item>
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:windowNoTitle">true</item>
+        <item name="android:backgroundDimEnabled">true</item>
+        <item name="android:backgroundDimAmount">0.6</item>
+    </style>
+</resources>

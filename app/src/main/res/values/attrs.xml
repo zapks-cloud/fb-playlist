@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <attr name="pBg" format="color" />
+    <attr name="pSurface" format="color" />
+    <attr name="pElev" format="color" />
+    <attr name="pBorder" format="color" />
+    <attr name="pStrong" format="color" />
+    <attr name="pText" format="color" />
+    <attr name="pSec" format="color" />
+    <attr name="pTer" format="color" />
+    <attr name="pAcc" format="color" />
+    <attr name="pOnAcc" format="color" />
+</resources>

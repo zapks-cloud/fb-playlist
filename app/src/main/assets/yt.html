@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>html,body{margin:0;padding:0;background:#000;overflow:hidden;height:100%}
+#p{position:absolute;left:0;top:0;width:100%;height:100%;border:0}</style></head>
+<body><div id="p"></div>
+<script>
+(function(){
+  var ID = '__YT_ID__', TOKEN = '__YT_TOKEN__', RESUME = Math.floor(parseFloat('__YT_POS__') || 0);
+  if (ID.indexOf('__') === 0) {   // not filled in by the app: fall back to the query string (local testing only)
+    var q = new URLSearchParams(location.search);
+    ID = q.get('v') || ''; TOKEN = q.get('t') || '0'; RESUME = Math.floor(parseFloat(q.get('p') || '0') || 0);
+  }
+  var player = null, started = false, timer = null;
+
+  function post(o) {
+    try { o.t = TOKEN; window.fbBridge.postMessage(JSON.stringify(o)); } catch (e) {}
+  }
+  if (!/^[A-Za-z0-9_-]{11}$/.test(ID)) { post({e: 'yterror', code: 2}); return; }
+
+  function cur() { try { return player.getCurrentTime() || 0; } catch (e) { return 0; } }
+  function dur() { try { return player.getDuration() || 0; } catch (e) { return 0; } }
+
+  window.ctl = {
+    play: function () { try { player && player.playVideo(); } catch (e) {} },
+    pause: function () { try { player && player.pauseVideo(); } catch (e) {} },
+    unmute: function () { try { player && player.unMute(); } catch (e) {} },
+    seekBy: function (ms) {
+      try {
+        var t = cur() + (Number(ms) || 0) / 1000, d = dur();
+        if (t < 0) t = 0;
+        if (d > 0 && t > d - 0.5) t = d - 0.5;
+        player.seekTo(t, true);
+      } catch (e) {}
+    }
+  };
+
+  function tick() { post({e: 'progress', pos: cur(), dur: dur()}); }
+
+  window.onYouTubeIframeAPIReady = function () {
+    player = new YT.Player('p', {
+      width: '100%', height: '100%', videoId: ID,
+      playerVars: {autoplay: 1, controls: 0, disablekb: 1, fs: 0, modestbranding: 1, rel: 0, playsinline: 1,
+                   iv_load_policy: 3, start: RESUME, enablejsapi: 1, origin: (location.origin && location.origin !== "null") ? location.origin : "https://com.zaid.fbplaylist"},
+      events: {
+        onReady: function () { post({e: 'ready'}); try { player.playVideo(); } catch (e) {} },
+        onStateChange: function (ev) {
+          var s = ev.data;
+          if (s === 1) {
+            if (!started) { started = true; post({e: 'started'}); }
+            else post({e: 'continued'});
+            if (!timer) timer = setInterval(tick, 2000);
+            tick();
+          } else if (s === 2) {
+            if (started) post({e: 'paused'});
+          } else if (s === 0) {
+            if (timer) { clearInterval(timer); timer = null; }
+            if (started) {
+              document.getElementById('p').style.visibility = 'hidden';   // no end-screen suggestions
+              post({e: 'finished'});
+            }
+          }
+        },
+        onError: function (ev) { post({e: 'yterror', code: ev.data}); }
+      }
+    });
+  };
+  var s = document.createElement('script');
+  s.async = true; s.src = 'https://www.youtube.com/iframe_api';
+  s.onerror = function () { post({e: 'error', why: 'sdk'}); };
+  document.body.appendChild(s);
+})();
+</script></body></html>
