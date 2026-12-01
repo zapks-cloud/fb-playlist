@@ -1,7 +1,7 @@
 {
-  "versionCode": 65,
-  "versionName": "7.10.18",
-  "apkUrl": "https://github.com/zapks-cloud/fb-playlist/releases/download/v7.10.18/fbplaylist-7.10.18.apk",
-  "sha256": "7a480dc85c51950bc5456199bb05e93dbf7e72cb020e5711b067d82a1b09a6f1",
-  "notes": "YouTube: rotation keeps the video playing, sound and picture start together, the embed restarts itself once if it stalls."
+  "versionCode": 66,
+  "versionName": "7.10.19",
+  "apkUrl": "https://github.com/zapks-cloud/fb-playlist/releases/download/v7.10.19/fbplaylist-7.10.19.apk",
+  "sha256": "d7db06265b9abd2d1e86f92cecca5bc33b5563b66c780f16e04304a91aa916a0",
+  "notes": "YouTube: the player takes no touches, black cover returns after every pause, seek or buffering."
 }

@@ -4,6 +4,11 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 and versions follow [Semantic Versioning](https://semver.org/) (`MAJOR.MINOR.PATCH`; Android `versionCode` increases with every release).
 The detailed per-build notes of the early 3.x to 7.9 builds are in [docs/history](docs/history).
 
+## [7.10.19] - 2026-12-01
+### Changed
+- Embedded YouTube player: the iframe takes no pointer events at all, and the black cover returns for 1.8 s after every pause, seek or buffering, when YouTube shows its own buttons again.
+- The embed starts 3 s before the saved position, so the muted start period is replayed once the picture shows (a fresh video loses its first seconds).
+
 ## [7.10.18] - 2026-12-01
 ### Changed
 - Rotating the phone no longer reloads a playing YouTube video; it only re-lays it out and keeps playing.
