@@ -70,7 +70,7 @@ public class YoutubeShots extends ScreenShots {
         a.onPlayerEvent("{\"t\":\"" + a.token + "\",\"e\":\"progress\",\"pos\":83,\"dur\":212}");
         assertTrue(a.started); assertTrue(a.playing);
         assertTrue("+-10 on", a.findViewById(R.id.btn_back10).isEnabled() && a.findViewById(R.id.btn_fwd10).isEnabled());
-        assertFalse("seek bar stays off", a.findViewById(R.id.seek).isEnabled());
+        assertTrue("seek bar works over the embed", a.findViewById(R.id.seek).isEnabled());
         a.findViewById(R.id.seek_row).setVisibility(View.VISIBLE);
         a.showControls();
         a.findViewById(R.id.web).setVisibility(View.GONE);
@@ -78,8 +78,7 @@ public class YoutubeShots extends ScreenShots {
         assertEquals("no tap layer in front of the YouTube player", View.GONE, a.overlay.getVisibility());
         assertNoOverlap(a, false);
         a.controlsShown = false; a.applyLayout(); snapAct(a, "yt_pre3");
-        assertEquals("controls stay visible without taps", 1f, a.lowerPage.getAlpha(), 0.01f);
-        assertNoOverlap(a, false);
+        assertEquals("controls fade away", View.GONE, a.lowerPage.getVisibility());
         a.controlsShown = true; a.applyLayout(); snapAct(a, "yt_pre4");
         putFrame(a, 1280, 720);
         assertEquals("1:23", ((TextView) a.findViewById(R.id.seek_pos)).getText().toString());

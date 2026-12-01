@@ -4,6 +4,14 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 and versions follow [Semantic Versioning](https://semver.org/) (`MAJOR.MINOR.PATCH`; Android `versionCode` increases with every release).
 The detailed per-build notes of the early 3.x to 7.9 builds are in [docs/history](docs/history).
 
+## [7.10.15] - 2026-12-01
+### Added
+- Embedded YouTube player: a working seek bar with position and duration (drag to jump).
+### Changed
+- A transparent layer takes every touch over the embedded player, so YouTube's own pause icon, share, watch-later, "More videos" and logo no longer appear on a tap. A tap shows or hides the app's controls.
+- The app's controls (and the status bar) fade after a few seconds in YouTube playback too.
+- Known limit: YouTube draws its own soft backdrop beside vertical videos inside the embed; it has no setting to turn it off.
+
 ## [7.10.14] - 2026-12-01
 ### Changed
 - The update prompt is a sheet in the app's own style (accent badge, version, notes card, Update and Later buttons).

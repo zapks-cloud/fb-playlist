@@ -218,8 +218,9 @@ public class MainActivity extends android.app.Activity {
         });
         ((SeekBar) findViewById(R.id.seek)).setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
             @Override public void onProgressChanged(SeekBar sb, int pr, boolean user) {
-                if (user && player != null && player.getDuration() > 0) {
-                    String t = clock(SeekMath.posFor(pr, player.getDuration()));
+                long dd = ytMode ? (long) (ytDur * 1000) : player != null ? player.getDuration() : 0;
+                if (user && dd > 0) {
+                    String t = clock(SeekMath.posFor(pr, dd));
                     ((TextView) findViewById(R.id.seek_pos)).setText(t);
                     showSeekBubble(sb, t);
                 }
@@ -227,7 +228,8 @@ public class MainActivity extends android.app.Activity {
             @Override public void onStartTrackingTouch(SeekBar sb) { seeking = true; h.removeCallbacks(hideRunnable); }
             @Override public void onStopTrackingTouch(SeekBar sb) {
                 seeking = false; findViewById(R.id.seek_bubble).setVisibility(View.INVISIBLE);
-                if (player != null && player.getDuration() > 0) player.seekTo(SeekMath.posFor(sb.getProgress(), player.getDuration()));
+                if (ytMode && ytDur > 0) { double t = SeekMath.posFor(sb.getProgress(), (long) (ytDur * 1000)) / 1000.0; js("seekTo(" + t + ")"); lastPos = t; updateYtUi(); }
+                else if (player != null && player.getDuration() > 0) player.seekTo(SeekMath.posFor(sb.getProgress(), player.getDuration()));
                 poke();
             }
         });
@@ -1053,7 +1055,8 @@ public class MainActivity extends android.app.Activity {
         boolean seekOn = (nativeMode && started && player != null) || (ytMode && started);
         boolean playOn = started;
         boolean navOn = (started || currentError != null) && !nextPending;
-        setOn(R.id.btn_back10, seekOn); setOn(R.id.btn_fwd10, seekOn); setOn(R.id.seek, nativeMode && seekOn);
+        setOn(R.id.btn_back10, seekOn); setOn(R.id.btn_fwd10, seekOn); setOn(R.id.seek, seekOn);
+        if (ytMode && started) findViewById(R.id.seek_row).setVisibility(View.VISIBLE);
         setOn(R.id.btn_play, playOn); setOn(R.id.btn_prev, navOn); setOn(R.id.btn_next, navOn);
     }
     /** Landscape: the chips move into the main row (one line instead of two), the play button and paddings shrink, so the tools take the smallest bottom strip. */
@@ -1290,6 +1293,9 @@ public class MainActivity extends android.app.Activity {
                     findViewById(R.id.btn_quality).setVisibility(View.GONE);
                     maybeShowHint();
                     break;
+                case "tap":
+                    if (controlsShown) hideControls(); else showControls();
+                    break;
                 case "paused":
                     playing = false; keepScreen(false); updatePlayIcon(); saveProgress(); showControls();
                     break;
@@ -1324,6 +1330,9 @@ public class MainActivity extends android.app.Activity {
     void updateYtUi() {
         if (!ytMode || !started) return;
         long p = (long) (lastPos * 1000), d = (long) (ytDur * 1000);
+        if (seeking) return;
+        SeekBar sb = findViewById(R.id.seek);
+        if (d > 0) { sb.setMax(SeekMath.BAR_MAX); sb.setProgress(SeekMath.barFor(p, d)); }
         ((TextView) findViewById(R.id.seek_pos)).setText(clock(p));
         ((TextView) findViewById(R.id.seek_dur)).setText(d > 0 ? clock(d) : "");
         ((TextView) findViewById(R.id.hud_pos)).setText(clock(p));
@@ -1527,9 +1536,9 @@ public class MainActivity extends android.app.Activity {
 
     /** Controls are overlaid on a full-size video (never resized). They show on tap and hide after 3 s. */
     /** Status bar: with the controls, except that a YouTube player in landscape or full screen hides it until the controls show (its lower bar stays on screen). */
-    boolean barsOn() { return controlsShown || (ytMode && !(fullscreen || landscape())); }
+    boolean barsOn() { return controlsShown; }
 
-    boolean chromeOn() { return controlsShown || ytMode; }   // YouTube: our controls sit outside the player and stay visible
+    boolean chromeOn() { return controlsShown; }   // controls fade after a few seconds in every mode; a tap on the video brings them back
 
     void hudOff() { View hud = findViewById(R.id.hud); if (hud != null) hud.setVisibility(View.GONE); }
 
@@ -1572,9 +1581,9 @@ public class MainActivity extends android.app.Activity {
         findViewById(R.id.chip).setVisibility(View.GONE);
         rootView.setBackgroundColor(Color.BLACK);
         if (ytMode) {   // YouTube: the player gets the area between our top bar and our controls; nothing overlaps it
-            int topH = (fullscreen || W > H) ? 0 : topBar.getHeight() > 0 ? topBar.getHeight() : dp(56) + sbH;
+            int topH = (!chrome || fullscreen || W > H) ? 0 : topBar.getHeight() > 0 ? topBar.getHeight() : dp(56) + sbH;
             lowerPage.measure(View.MeasureSpec.makeMeasureSpec(W, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(H, View.MeasureSpec.AT_MOST));
-            int botH = lowerPage.getMeasuredHeight();
+            int botH = chrome ? lowerPage.getMeasuredHeight() : 0;
             vp.topMargin = topH; vp.width = W; vp.height = Math.max(dp(200), H - topH - botH); vp.gravity = Gravity.TOP;
         } else vp.topMargin = 0;
         videoBox.setLayoutParams(vp); lowerPage.setLayoutParams(lpw);

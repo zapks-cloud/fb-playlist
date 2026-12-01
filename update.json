@@ -1,7 +1,7 @@
 {
-  "versionCode": 61,
-  "versionName": "7.10.14",
-  "apkUrl": "https://github.com/zapks-cloud/fb-playlist/releases/download/v7.10.14/fbplaylist-7.10.14.apk",
-  "sha256": "cf90a0931b41a19136ec8af192ddb81a691dc5a0d83288452049328153d75dee",
-  "notes": "New update prompt in the app's style. YouTube: status bar hides in landscape until the controls show, YouTube's own overlays are covered, no blurred side bars."
+  "versionCode": 62,
+  "versionName": "7.10.15",
+  "apkUrl": "https://github.com/zapks-cloud/fb-playlist/releases/download/v7.10.15/fbplaylist-7.10.15.apk",
+  "sha256": "657229c6ba589f7f3ddf4292f7c6c89dab0c13227c8622908a8ce74c9c31e61a",
+  "notes": "YouTube playback: working seek bar with time, YouTube's own buttons no longer appear on tap, controls fade after a few seconds."
 }

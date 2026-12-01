@@ -5,8 +5,9 @@
 <style>html,body{margin:0;padding:0;background:#000;overflow:hidden;height:100%}
 #p{position:absolute;left:0;top:0;width:100%;height:100%;border:0}
 #cv{position:absolute;left:0;top:0;width:100%;height:100%;background:#000;z-index:2;pointer-events:none}
+#sh{position:absolute;left:0;top:0;width:100%;height:100%;z-index:3;background:transparent}
 #tp{position:absolute;left:0;top:0;width:100%;height:22%;background:#000;z-index:2;pointer-events:none;display:none}</style></head>
-<body><div id="p"></div><div id="cv"></div><div id="tp"></div>
+<body><div id="p"></div><div id="cv"></div><div id="tp"></div><div id="sh"></div>
 <script>
 (function(){
   var ID = '__YT_ID__', TOKEN = '__YT_TOKEN__', RESUME = Math.floor(parseFloat('__YT_POS__') || 0);
@@ -21,6 +22,9 @@
   }
   if (!/^[A-Za-z0-9_-]{11}$/.test(ID)) { post({e: 'yterror', code: 2}); return; }
 
+  // A transparent layer takes every touch, so YouTube's own pause button, share, watch-later and "More videos" never get a tap to show themselves. A tap asks the app to show or hide its own controls.
+  document.getElementById('sh').addEventListener('click', function () { post({e: 'tap'}); });
+
   function cur() { try { return player.getCurrentTime() || 0; } catch (e) { return 0; } }
   function dur() { try { return player.getDuration() || 0; } catch (e) { return 0; } }
 
@@ -28,6 +32,7 @@
     play: function () { try { player && player.playVideo(); } catch (e) {} },
     pause: function () { try { player && player.pauseVideo(); } catch (e) {} },
     unmute: function () { try { player && player.unMute(); } catch (e) {} },
+    seekTo: function (sec) { try { if (player) player.seekTo(Number(sec) || 0, true); } catch (e) {} },
     seekBy: function (ms) {
       try {
         var t = cur() + (Number(ms) || 0) / 1000, d = dur();
@@ -56,7 +61,7 @@
           if (s === 1) {
             if (!started) { started = true; post({e: 'started'}); }
             else post({e: 'continued'});
-            if (!timer) timer = setInterval(tick, 2000);
+            if (!timer) timer = setInterval(tick, 1000);
             tick();
           } else if (s === 2) {
             if (started) post({e: 'paused'});
