@@ -30,6 +30,14 @@ CONFIG = {
     "tabs": [],
     "extras": [
         [
+            "Settings",
+            "settings"
+        ],
+        [
+            "From the start",
+            "resume"
+        ],
+        [
             "Main list",
             "playlist"
         ]
