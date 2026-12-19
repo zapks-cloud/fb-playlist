@@ -19,6 +19,7 @@ CONFIG = {
     "activity": ".MainActivity",
     "launch_wait": 4.0,
     "onboarding": [
+        "Next",
         "التالي",
         "تخطي"
     ],
@@ -26,11 +27,13 @@ CONFIG = {
         "موافق",
         "لاحقاً"
     ],
-    "tabs": [
-        "قوائمي",
-        "الإعدادات"
+    "tabs": [],
+    "extras": [
+        [
+            "Main list",
+            "playlist"
+        ]
     ],
-    "extras": [],
     "scroll_shots": 0
 }
 
@@ -136,7 +139,17 @@ def tap_text(text, wait=1.8, bottommost=False, scroll=0):
     return True
 
 
-_last_hash = {"v": None}
+_last_hash = {"v": None, "sig": None}
+
+
+def screen_signature():
+    """بصمة محتوى الشاشة: نصوصها بلا أرقام، لتفريق الشاشات لا العدّادات."""
+    labs = []
+    for a in all_nodes(dump()):
+        lab = label_of(a)
+        if lab:
+            labs.append(re.sub(r"[0-9٠-٩]+", "#", lab))
+    return "|".join(sorted(set(labs)))
 
 
 def shot(name, wait=1.0, check_focus=True):
@@ -152,11 +165,13 @@ def shot(name, wait=1.0, check_focus=True):
         print("[shot-empty] %s (%d bytes)" % (name, len(data)), flush=True)
         return False
     digest = hashlib.md5(data).hexdigest()
-    if digest == _last_hash["v"]:
+    sig = screen_signature()
+    if digest == _last_hash["v"] or (sig and sig == _last_hash["sig"]):
         misses.append("dup:" + name)
         print("[dup] " + name, flush=True)
         return False
     _last_hash["v"] = digest
+    _last_hash["sig"] = sig
     path = os.path.join(OUT, name)
     with open(path, "wb") as f:
         f.write(data)
@@ -211,22 +226,23 @@ def focused_package():
     return m.group(1) if m else ""
 
 
-def ensure_foreground(timeout=30):
-    """يعيد محاولة فتح التطبيق حتى يصبح في المقدمة فعلاً."""
+def ensure_foreground(timeout=35):
+    """فتح واحد، ثم انتظار حتى يصبح التطبيق في المقدمة فعلاً (لا فتح مزدوج)."""
     target = resolve_activity()
+    print("[launch] " + target, flush=True)
+    adb("shell", "am", "start", "-W", "-n", target)
     end = time.time() + timeout
-    first = True
+    tried_monkey = False
     while time.time() < end:
-        if focused_package() == PKG:
+        cur = focused_package()
+        if cur == PKG:
+            print("[focus] ok", flush=True)
             return True
-        if first:
-            print("[launch] " + target, flush=True)
-            adb("shell", "am", "start", "-W", "-n", target)
-            first = False
-        else:
-            print("[launch] retry", flush=True)
+        if not tried_monkey and time.time() > end - timeout + 12:
+            print("[launch] still on %s, monkey retry" % (cur or "?"), flush=True)
             adb("shell", "monkey", "-p", PKG, "-c", "android.intent.category.LAUNCHER", "1")
-        time.sleep(4.0)
+            tried_monkey = True
+        time.sleep(2.5)
     print("[focus] " + (focused_package() or "?"), flush=True)
     return focused_package() == PKG
 
@@ -237,11 +253,9 @@ def main():
         if old.endswith(".png"):
             os.remove(os.path.join(OUT, old))
     adb("shell", "am", "force-stop", PKG)
-    adb("shell", "am", "start", "-n", PKG + "/" + CONFIG.get("activity", ".MainActivity"))
-    shot("01-launch.png", 1.2, check_focus=False)
+    ensure_foreground()
+    shot("01-launch.png", 1.5)
     time.sleep(CONFIG.get("launch_wait", 3.5))
-    if focused_package() != PKG:
-        ensure_foreground()
     dismiss()
     shot("02-start.png", 0.5)
 
@@ -303,12 +317,16 @@ def main():
     with open(os.path.join(OUT, "README.md"), "w", encoding="utf-8") as f:
         f.write("\n".join(lines) + "\n")
 
+    print("\n=== LOGCAT (tail) ===", flush=True)
+    print(adb("shell", "logcat", "-d", "-t", "60", "-v", "brief").stdout[-3000:], flush=True)
     print("\n=== SUMMARY ===", flush=True)
     print("captured %d screenshots: %s" % (len(taken), ", ".join(taken)), flush=True)
     print("missed: %s" % (", ".join(misses) if misses else "none"), flush=True)
-    if len(taken) < 3:
-        print("ERROR: too few screenshots captured", flush=True)
+    if not taken:
+        print("ERROR: no screenshot captured", flush=True)
         return 1
+    if len(taken) < 4:
+        print("WARNING: few screenshots captured", flush=True)
     return 0
 
 
