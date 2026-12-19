@@ -185,6 +185,10 @@ def shot(name, wait=1.0, check_focus=True):
 def back(wait=1.5):
     adb("shell", "input", "keyevent", "4")
     time.sleep(wait)
+    # الرجوع من شاشة جذرية يُخرج التطبيق: أعده قبل متابعة اللقطات
+    if focused_package() != PKG:
+        print("[back] app left the foreground, relaunching", flush=True)
+        ensure_foreground()
 
 
 def dismiss():
