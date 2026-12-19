@@ -1,0 +1,95 @@
+name: app-screenshots
+
+# لقطات شاشة حقيقية: يبني APK، يشغّل محاكي أندرويد، يثبّت التطبيق،
+# يفتحه ويتنقل بين الشاشات، ويلتقط صورة حقيقية لكل شاشة بـ adb screencap.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: app-screenshots
+  cancel-in-progress: true
+
+jobs:
+  screenshots:
+    name: Build APK, run emulator, capture real screenshots
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    if: github.event_name == 'workflow_dispatch' || !contains(github.event.head_commit.message, '[skip-shots]')
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+          cache: gradle
+
+      - name: Build debug APK
+        run: |
+          chmod +x gradlew
+          ./gradlew :app:assembleDebug --no-daemon --stacktrace
+          ls -lh app/build/outputs/apk/debug/
+
+      - name: Enable KVM for the emulator
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          ls -l /dev/kvm
+
+      - name: Cache AVD snapshot
+        uses: actions/cache@v4
+        id: avd-cache
+        with:
+          path: |
+            ~/.android/avd/*
+            ~/.android/adb*
+          key: avd-33-google_apis-x86_64-pixel_6
+
+      - name: Create AVD snapshot for caching
+        if: steps.avd-cache.outputs.cache-hit != 'true'
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 33
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          force-avd-creation: false
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -camera-front none
+          disable-animations: false
+          script: echo "AVD snapshot created for caching."
+
+      - name: Capture screenshots on the emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 33
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          force-avd-creation: false
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -camera-front none
+          disable-animations: true
+          script: bash .github/scripts/capture-screenshots.sh
+
+      - name: Upload screenshots as artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: app-screenshots
+          path: screenshots/
+          if-no-files-found: error
+
+      - name: Publish screenshots to the repository (public link)
+        run: |
+          git config user.name "app-screenshots"
+          git config user.email "app-screenshots@users.noreply.github.com"
+          git add -A screenshots
+          if git diff --cached --quiet; then echo "No screenshot changes."; exit 0; fi
+          git commit -m "screenshots: real emulator captures [skip-shots]"
+          git push origin HEAD:main

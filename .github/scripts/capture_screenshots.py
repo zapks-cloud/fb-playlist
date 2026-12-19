@@ -1,0 +1,260 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""لقطات شاشة حقيقية للتطبيق على محاكي أندرويد (GitHub Actions).
+
+يفتح التطبيق، يتنقل بين الشاشات بالبحث عن النصوص في uiautomator dump،
+وينقر مركز العنصر، ثم يلتقط كل شاشة بـ adb exec-out screencap -p.
+"""
+import json
+import os
+import re
+import subprocess
+import sys
+import time
+import xml.etree.ElementTree as ET
+
+CONFIG = {
+    "package": "com.zaid.fbplaylist",
+    "activity": ".MainActivity",
+    "launch_wait": 4.0,
+    "onboarding": [
+        "التالي",
+        "تخطي"
+    ],
+    "dismiss": [
+        "موافق",
+        "لاحقاً"
+    ],
+    "tabs": [
+        "قوائمي",
+        "الإعدادات"
+    ],
+    "extras": [],
+    "scroll_shots": 0
+}
+
+PKG = CONFIG["package"]
+OUT = "screenshots"
+os.makedirs(OUT, exist_ok=True)
+taken = []
+misses = []
+
+
+def run(cmd, timeout=180):
+    return subprocess.run(cmd, capture_output=True, text=True, timeout=timeout)
+
+
+def adb(*args, timeout=180):
+    return run(["adb", *args], timeout=timeout)
+
+
+def screen_size():
+    out = adb("shell", "wm", "size").stdout
+    m = re.search(r"(\d+)x(\d+)", out or "")
+    return (int(m.group(1)), int(m.group(2))) if m else (1080, 2400)
+
+
+W, H = screen_size()
+
+
+def dump(retries=8):
+    for _ in range(retries):
+        adb("shell", "uiautomator", "dump", "/sdcard/ui.xml", timeout=120)
+        r = run(["adb", "exec-out", "cat", "/sdcard/ui.xml"])
+        text = r.stdout.strip()
+        if text.startswith("<?xml") or "<hierarchy" in text:
+            return text
+        time.sleep(1.2)
+    return ""
+
+
+def all_nodes(xml):
+    if not xml:
+        return []
+    try:
+        root = ET.fromstring(xml)
+    except ET.ParseError:
+        return []
+    return [n.attrib for n in root.iter("node")]
+
+
+def bounds(b):
+    m = re.match(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]", b or "")
+    if not m:
+        return None
+    return tuple(int(v) for v in m.groups())
+
+
+def center(b):
+    r = bounds(b)
+    if not r:
+        return None
+    x1, y1, x2, y2 = r
+    return ((x1 + x2) // 2, (y1 + y2) // 2)
+
+
+def label_of(a):
+    return (a.get("text") or "").strip() or (a.get("content-desc") or "").strip()
+
+
+def find(text, xml=None, bottommost=False, exact=False):
+    hits = []
+    for a in all_nodes(xml if xml is not None else dump()):
+        lab = label_of(a)
+        if not lab:
+            continue
+        ok = (lab == text) if exact else (text in lab)
+        if ok:
+            c = center(a.get("bounds"))
+            if c:
+                hits.append(c)
+    if not hits:
+        return None
+    return max(hits, key=lambda c: c[1]) if bottommost else hits[0]
+
+
+def tap(x, y, wait=1.6):
+    adb("shell", "input", "tap", str(x), str(y))
+    time.sleep(wait)
+
+
+def tap_text(text, wait=1.8, bottommost=False, scroll=0):
+    c = find(text, bottommost=bottommost)
+    tries = 0
+    while c is None and tries < scroll:
+        adb("shell", "input", "swipe", str(W // 2), str(int(H * 0.75)), str(W // 2), str(int(H * 0.45)), "300")
+        time.sleep(0.9)
+        c = find(text, bottommost=bottommost)
+        tries += 1
+    if c is None:
+        misses.append("tap:" + text)
+        print("[miss] " + text, flush=True)
+        return False
+    tap(c[0], c[1], wait)
+    print("[tap] %s -> %d,%d" % (text, c[0], c[1]), flush=True)
+    return True
+
+
+def shot(name, wait=1.0):
+    time.sleep(wait)
+    path = os.path.join(OUT, name)
+    with open(path, "wb") as f:
+        subprocess.run(["adb", "exec-out", "screencap", "-p"], stdout=f, timeout=180)
+    size = os.path.getsize(path)
+    if size > 20000:
+        taken.append(name)
+        print("[shot] %s (%d bytes)" % (name, size), flush=True)
+        return True
+    misses.append("shot:" + name)
+    print("[shot-empty] %s (%d bytes)" % (name, size), flush=True)
+    return False
+
+
+def back(wait=1.5):
+    adb("shell", "input", "keyevent", "4")
+    time.sleep(wait)
+
+
+def dismiss():
+    for lab in CONFIG.get("dismiss", []):
+        c = find(lab)
+        if c:
+            tap(c[0], c[1], 0.9)
+            print("[dialog] " + lab, flush=True)
+
+
+def bottom_tabs():
+    """أزرار الشريط السفلي: نصوص في آخر 300 بكسل، بلا تكرار على المحور نفسه."""
+    out = []
+    for a in all_nodes(dump()):
+        r = bounds(a.get("bounds"))
+        lab = label_of(a)
+        if not r or not lab:
+            continue
+        x1, y1, x2, y2 = r
+        if y1 < H - 300 or y2 > H:
+            continue
+        cx = (x1 + x2) // 2
+        if any(abs(cx - p[1]) < 60 for p in out):
+            continue
+        out.append((lab, cx, (y1 + y2) // 2))
+    return sorted(out, key=lambda t: -t[1])
+
+
+def main():
+    adb("shell", "am", "force-stop", PKG)
+    adb("shell", "am", "start", "-n", PKG + "/" + CONFIG.get("activity", ".MainActivity"))
+    shot("01-launch.png", 1.2)
+    time.sleep(CONFIG.get("launch_wait", 3.5))
+    dismiss()
+    shot("02-start.png", 0.5)
+
+    step = 0
+    for _ in range(5):
+        moved = False
+        for lab in CONFIG.get("onboarding", []):
+            c = find(lab)
+            if c:
+                tap(c[0], c[1], 1.6)
+                step += 1
+                shot("03-onboarding-%d.png" % step, 0.4)
+                dismiss()
+                moved = True
+                break
+        if not moved:
+            break
+
+    dismiss()
+    shot("04-main.png", 1.2)
+
+    for label, stem in CONFIG.get("extras", []):
+        if tap_text(label, 2.0, scroll=2):
+            shot(stem + ".png")
+            back()
+
+    tabs = CONFIG.get("tabs") or [t[0] for t in bottom_tabs()]
+    idx = 0
+    for lab in tabs:
+        idx += 1
+        if tap_text(lab, 2.2, bottommost=True):
+            shot("%02d-tab-%d.png" % (10 + idx, idx))
+            for extra in CONFIG.get("tab_extras", {}).get(lab, []):
+                if tap_text(extra, 2.2, scroll=2):
+                    stem = re.sub(r"[^A-Za-z0-9]+", "-", extra).strip("-") or "x"
+                    shot("%02d-%s.png" % (20 + idx, stem))
+                    back()
+
+    for i in range(CONFIG.get("scroll_shots", 0)):
+        adb("shell", "input", "swipe", str(W // 2), str(int(H * 0.75)), str(W // 2), str(int(H * 0.3)), "300")
+        time.sleep(1.0)
+        shot("30-scroll-%d.png" % (i + 1))
+
+    props = {}
+    for key in ("ro.product.model", "ro.build.version.sdk"):
+        props[key] = adb("shell", "getprop", key).stdout.strip()
+    manifest = {
+        "package": PKG,
+        "captured_at_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+        "device": props,
+        "screenshots": taken,
+        "missing": misses,
+    }
+    with open(os.path.join(OUT, "manifest.json"), "w", encoding="utf-8") as f:
+        json.dump(manifest, f, ensure_ascii=False, indent=2)
+    lines = ["# لقطات شاشة", "", "لقطات حقيقية من التطبيق على محاكي أندرويد (API 33) عبر adb screencap.", ""]
+    for name in taken:
+        lines.append("- [%s](%s)" % (name, name))
+    with open(os.path.join(OUT, "README.md"), "w", encoding="utf-8") as f:
+        f.write("\n".join(lines) + "\n")
+
+    print("\n=== SUMMARY ===", flush=True)
+    print("captured %d screenshots: %s" % (len(taken), ", ".join(taken)), flush=True)
+    print("missed: %s" % (", ".join(misses) if misses else "none"), flush=True)
+    if len(taken) < 3:
+        print("ERROR: too few screenshots captured", flush=True)
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
