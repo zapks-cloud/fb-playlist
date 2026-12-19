@@ -211,16 +211,24 @@ def focused_package():
     return m.group(1) if m else ""
 
 
-def launch():
+def ensure_foreground(timeout=30):
+    """يعيد محاولة فتح التطبيق حتى يصبح في المقدمة فعلاً."""
     target = resolve_activity()
-    print("[launch] " + target, flush=True)
-    adb("shell", "am", "start", "-W", "-n", target)
-    time.sleep(3.0)
-    if focused_package() != PKG:
-        print("[launch] retry with monkey", flush=True)
-        adb("shell", "monkey", "-p", PKG, "-c", "android.intent.category.LAUNCHER", "1")
+    end = time.time() + timeout
+    first = True
+    while time.time() < end:
+        if focused_package() == PKG:
+            return True
+        if first:
+            print("[launch] " + target, flush=True)
+            adb("shell", "am", "start", "-W", "-n", target)
+            first = False
+        else:
+            print("[launch] retry", flush=True)
+            adb("shell", "monkey", "-p", PKG, "-c", "android.intent.category.LAUNCHER", "1")
         time.sleep(4.0)
     print("[focus] " + (focused_package() or "?"), flush=True)
+    return focused_package() == PKG
 
 
 def main():
@@ -233,7 +241,7 @@ def main():
     shot("01-launch.png", 1.2, check_focus=False)
     time.sleep(CONFIG.get("launch_wait", 3.5))
     if focused_package() != PKG:
-        launch()
+        ensure_foreground()
     dismiss()
     shot("02-start.png", 0.5)
 
