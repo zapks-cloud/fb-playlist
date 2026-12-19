@@ -34,7 +34,9 @@ CONFIG = {
             "playlist"
         ]
     ],
-    "scroll_shots": 0
+    "scroll_shots": 0,
+    "scroll_after_tab": 1,
+    "scroll_in_extras": 1
 }
 
 PKG = CONFIG["package"]
@@ -280,6 +282,10 @@ def main():
     for label, stem in CONFIG.get("extras", []):
         if tap_text(label, 2.0, scroll=2):
             shot(stem + ".png")
+            for k in range(CONFIG.get("scroll_in_extras", 0)):
+                adb("shell", "input", "swipe", str(W // 2), str(int(H * 0.72)), str(W // 2), str(int(H * 0.32)), "300")
+                time.sleep(1.0)
+                shot("%s-scroll-%d.png" % (stem, k + 1))
             back()
 
     tabs = CONFIG.get("tabs") or [t[0] for t in bottom_tabs()]
@@ -288,6 +294,10 @@ def main():
         idx += 1
         if tap_text(lab, 2.2, bottommost=True):
             shot("%02d-tab-%d.png" % (10 + idx, idx))
+            for k in range(CONFIG.get("scroll_after_tab", 0)):
+                adb("shell", "input", "swipe", str(W // 2), str(int(H * 0.72)), str(W // 2), str(int(H * 0.32)), "300")
+                time.sleep(1.0)
+                shot("%02d-tab-%d-scroll-%d.png" % (10 + idx, idx, k + 1))
             for extra in CONFIG.get("tab_extras", {}).get(lab, []):
                 if tap_text(extra, 2.2, scroll=2):
                     stem = re.sub(r"[^A-Za-z0-9]+", "-", extra).strip("-") or "x"
