@@ -18,6 +18,8 @@ for cand in /tmp/app.apk app/build/outputs/apk/debug/*.apk app/build/outputs/apk
   [ -f "$cand" ] && APK="$cand" && break
 done
 echo "== installing $APK =="
+# إزالة أي نسخة قديمة أولاً: مفتاح التصحيح يتغيّر مع كل تشغيل فيرفض النظام التحديث
+adb uninstall com.zaid.fbplaylist >/dev/null 2>&1 || true
 adb install -r -t "$APK"
 
 for p in android.permission.POST_NOTIFICATIONS android.permission.ACCESS_FINE_LOCATION android.permission.ACCESS_COARSE_LOCATION; do
