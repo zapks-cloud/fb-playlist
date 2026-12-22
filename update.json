@@ -1,7 +1,7 @@
 {
-  "versionCode": 66,
-  "versionName": "7.10.19",
-  "apkUrl": "https://github.com/zapks-cloud/fb-playlist/releases/download/v7.10.19/fbplaylist-7.10.19.apk",
-  "sha256": "d7db06265b9abd2d1e86f92cecca5bc33b5563b66c780f16e04304a91aa916a0",
-  "notes": "YouTube: the player takes no touches, black cover returns after every pause, seek or buffering."
+  "versionCode": 67,
+  "versionName": "7.11.0",
+  "apkUrl": "https://github.com/zapks-cloud/fb-playlist/releases/download/v7.11.0/fbplaylist-7.11.0.apk",
+  "sha256": "cdbf232ccb4108d46a27a035ddecbebdccd9a091d10a3889106cce8e652edfb9",
+  "notes": "YouTube removed; Facebook links read the page's own file fields and fall back to a direct MP4."
 }
