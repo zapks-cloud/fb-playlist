@@ -189,36 +189,21 @@ final class PlaylistStore {
         return url != null && sessionChoices != null && sessionChoices.contains(url) && validHost(url);
     }
 
-    private static final Pattern YT_ID = Pattern.compile("[A-Za-z0-9_-]{11}");
+    /** A Facebook video link. */
+    static boolean validLink(String u) { return validHost(u); }
 
-    /** The 11-character YouTube video id of a youtube.com / youtu.be / shorts / live / embed link, or null. Never trusts anything else in the link. */
-    static String youtubeId(String u) {
-        if (u == null) return null;
+    /** A YouTube link, kept only so an older playlist entry can say plainly that it is no longer supported. Nothing else uses it. */
+    static boolean isYoutube(String u) {
+        if (u == null) return false;
         try {
             java.net.URI x = new java.net.URI(u.trim());
             String host = x.getHost();
-            if (host == null || !"https".equals(x.getScheme())) return null;
+            if (host == null) return false;
             host = host.toLowerCase(java.util.Locale.ROOT);
-            String path = x.getRawPath() == null ? "" : x.getRawPath();
-            String id = null;
-            if (host.equals("youtu.be")) {
-                String[] seg = path.split("/");
-                if (seg.length > 1) id = seg[1];
-            } else if (host.equals("youtube.com") || host.endsWith(".youtube.com") || host.equals("youtube-nocookie.com") || host.endsWith(".youtube-nocookie.com")) {
-                if (path.equals("/watch") || path.equals("/watch/")) {
-                    String q = x.getRawQuery();
-                    if (q != null) for (String kv : q.split("&")) if (kv.startsWith("v=")) { id = kv.substring(2); break; }
-                } else {
-                    Matcher m = Pattern.compile("^/(?:shorts|live|embed|v)/([^/?#]+)").matcher(path);
-                    if (m.find()) id = m.group(1);
-                }
-            }
-            return id != null && YT_ID.matcher(id).matches() ? id : null;
-        } catch (Exception e) { return null; }
+            return host.equals("youtu.be") || host.equals("youtube.com") || host.endsWith(".youtube.com")
+                || host.equals("youtube-nocookie.com") || host.endsWith(".youtube-nocookie.com");
+        } catch (Exception e) { return false; }
     }
-
-    /** A Facebook link or a YouTube video link. */
-    static boolean validLink(String u) { return validHost(u) || youtubeId(u) != null; }
 
     static boolean validHost(String u) {
         try {
@@ -258,8 +243,6 @@ final class PlaylistStore {
 
     /** Stable key used to drop duplicates. */
     static String keyOf(String url) {
-        String yt = youtubeId(url);
-        if (yt != null) return "yt:" + yt;
         Matcher m = VIDEO.matcher(url);
         if (m.find()) return m.group(2);
         m = REEL.matcher(url);

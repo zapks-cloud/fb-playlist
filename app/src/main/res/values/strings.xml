@@ -17,7 +17,7 @@
     <string name="err_load">تعذّر تشغيل الفيديو. قد يكون خاصًا أو يتطلب تسجيل الدخول أو غير متاح للعامة. أعد المحاولة أو انتقل إلى التالي يدويًا.</string>
     <string name="err_resolve">تعذّر تجهيز هذا الفيديو.</string>
     <string name="err_login">هذا الفيديو يتطلب تسجيل الدخول في فيسبوك أو غير متاح للعامة. يمكنك تخطي هذا الجزء يدويًا.</string>
-    <string name="err_invalid">هذا ليس رابط فيسبوك أو يوتيوب صالحًا.</string>
+    <string name="err_invalid">هذا ليس رابط فيسبوك صالحًا.</string>
     <string name="err_bridge">إصدار WebView في هاتفك لا يدعم قناة الرسائل الآمنة. حدّث Android System WebView ثم أعد المحاولة.</string>
     <string name="err_embed">هذا الفيديو لا يعمل داخل التطبيق. يمكنك فتحه في فيسبوك أو الانتقال إلى التالي.</string>
     <string name="open_fb">فتح في فيسبوك</string>
@@ -28,7 +28,7 @@
     <string name="home_continue">متابعة</string>
     <string name="home_first">ابدأ من أول فيديو</string>
     <string name="home_count_fmt">%d فيديو في القائمة</string>
-    <string name="home_empty_sub">أضف فيديوهات فيسبوك أو يوتيوب للبدء</string>
+    <string name="home_empty_sub">أضف فيديوهات فيسبوك للبدء</string>
     <string name="fb_view">عرض صفحة فيسبوك الأصلية (للترجمة والجودة)</string>
     <string name="retry">إعادة المحاولة</string>
     <string name="resolving">يتم تجهيز الفيديو</string>
@@ -37,7 +37,7 @@
     <string name="paste_hint">ألصق الروابط هنا. يمكن وضع أكثر من رابط مع أي نص بينها.</string>
     <string name="paste_add">إضافة</string>
     <string name="cancel">إلغاء</string>
-    <string name="paste_none">لم أجد روابط فيسبوك أو يوتيوب صالحة في النص.</string>
+    <string name="paste_none">لم أجد روابط فيسبوك صالحة في النص.</string>
     <string name="added_fmt">الفيديوهات المضافة: %1$d، المكررة المتجاهلة: %2$d.</string>
     <string name="added_title_fmt">فيديو مضاف %d</string>
     <string name="settings_title">الإعدادات</string>
@@ -88,12 +88,12 @@
     <string name="err_title">تعذّر تشغيل هذا الفيديو</string>
     <string name="skip_next">التالي</string>
     <string name="app_title">قائمة الفيديو</string>
-    <string name="splash_sub">شغّل فيديوهات فيسبوك ويوتيوب بالترتيب</string>
-    <string name="empty_desc">أضف أول فيديو من فيسبوك أو يوتيوب لتبدأ قائمتك.</string>
+    <string name="splash_sub">شغّل فيديوهات فيسبوك بالترتيب</string>
+    <string name="empty_desc">أضف أول فيديو من فيسبوك لتبدأ قائمتك.</string>
     <string name="empty_add_first">إضافة أول فيديو</string>
     <string name="empty_title">لا توجد فيديوهات بعد</string>
     <string name="add_title">إضافة فيديو</string>
-    <string name="paste_hint_short">ألصق رابط فيديو أو عدة روابط من فيسبوك أو يوتيوب</string>
+    <string name="paste_hint_short">ألصق رابط فيديو أو عدة روابط من فيسبوك</string>
     <string name="add_to_list">إضافة إلى القائمة</string>
     <string name="valid_links_fmt">عدد الروابط الصالحة: %d</string>
     <string name="add_plus">+ إضافة</string>
@@ -120,8 +120,8 @@
     <string name="link_delete">حذف الفيديو</string>
     <string name="link_delete_fmt">حذف «%s»؟</string>
     <string name="link_delete_msg">يُحذف هذا الفيديو من القائمة فقط. لا يتغير شيء في الموقع الأصلي.</string>
-    <string name="link_hint">الصق رابط فيسبوك أو يوتيوب</string>
-    <string name="link_bad">هذا ليس رابط فيسبوك أو يوتيوب صالحًا.</string>
+    <string name="link_hint">الصق رابط فيسبوك</string>
+    <string name="link_bad">هذا ليس رابط فيسبوك صالحًا.</string>
     <string name="link_dup">هذا الفيديو موجود في القائمة.</string>
     <string name="links_empty">لا توجد فيديوهات في هذه القائمة.</string>
     <string name="part_name_hint">اسم الجزء</string>
@@ -181,9 +181,6 @@
     <string name="add_status_single">فيديو واحد: سيُضاف ويُشغَّل</string>
     <string name="add_status_many_fmt">%1$d روابط: ستُنشأ قائمة جديدة بها</string>
     <string name="list_auto_fmt">قائمة %1$d</string>
-    <string name="open_yt">فتح في يوتيوب</string>
-    <string name="err_yt_bot">يطلب يوتيوب التحقق بتسجيل الدخول (حماية من الروبوتات) على هذه الشبكة. اختر حسابك مرة واحدة من الإعدادات ← حساب يوتيوب، أو اضغط «فتح في يوتيوب».</string>
-    <string name="err_yt">لا يسمح يوتيوب بتشغيل هذا الفيديو داخل التطبيق (قد يكون خاصًا أو محذوفًا أو معطّلًا للتضمين). يمكنك فتحه في يوتيوب.</string>
     <string name="upd_row">تحديث التطبيق</string>
     <string name="upd_row_sub">فحص نسخة جديدة وتثبيتها من داخل التطبيق</string>
     <string name="upd_title">تحديث التطبيق</string>
@@ -204,20 +201,8 @@
     <string name="upd_need_permission">يحتاج أندرويد إذنك مرة واحدة لتثبيت التحديثات من هذا التطبيق. فعّل الخيار ثم ارجع واضغط تنزيل وتثبيت من جديد.</string>
     <string name="upd_confirm_note">سيعرض أندرويد شاشة تأكيد التثبيت، ولا يمكن للتطبيق تجاوزها.</string>
     <string name="upd_install_failed">تعذّر تثبيت التحديث.</string>
-    <string name="yt_acct_row">حساب يوتيوب (اختياري)</string>
-    <string name="yt_acct_on">مسجّل الدخول</string>
-    <string name="yt_acct_off">غير مسجّل الدخول</string>
-    <string name="yt_acct_note">إذا ظهرت رسالة «تأكيد أنك لست روبوتًا» عند تشغيل يوتيوب، اختر أحد حسابات جوجل الموجودة في هاتفك مرة واحدة. يُستخدم الحساب فقط لتشغيل الفيديوهات داخل التطبيق، ولا يرى التطبيق كلمة المرور ولا يحفظها.</string>
-    <string name="yt_acct_signin">تسجيل الدخول إلى يوتيوب</string>
-    <string name="yt_acct_signout">تسجيل الخروج</string>
-    <string name="yt_acct_working">جارٍ ربط الحساب %1$s…</string>
-    <string name="yt_acct_none">لم يتم اختيار حساب.</string>
-    <string name="yt_step_tap">١/٣ تم الضغط، جارٍ فتح قائمة الحسابات…</string>
-    <string name="yt_step_chooser">٢/٣ اختر حسابًا من القائمة</string>
-    <string name="yt_step_token">٣/٣ وافقت جوجل، جارٍ تحميل صفحة يوتيوب…</string>
-    <string name="yt_err_chooser">تعذّر فتح قائمة الحسابات في هذا الهاتف.</string>
-    <string name="yt_err_token">رفضت جوجل ربط الحساب مباشرة، سأفتح صفحة تسجيل الدخول.</string>
     <string name="upd_auto_title">يتوفر تحديث جديد</string>
     <string name="upd_auto_now">التحديث</string>
     <string name="upd_auto_later">لاحقًا</string>
+    <string name="err_yt_gone">روابط يوتيوب لم تعد مدعومة. هذا التطبيق يشغّل فيديوهات فيسبوك فقط.</string>
 </resources>

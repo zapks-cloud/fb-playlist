@@ -201,6 +201,7 @@ final class FbResolver {
                 walk(root, r, expectedId, mine);
             } catch (Exception ignored) { }
         }
+        if (r.video.isEmpty() && r.muxedHd == null && r.muxedSd == null) progressiveFallback(html, expectedId, r);
         if (r.video.isEmpty() && r.muxedHd == null && r.muxedSd == null) throw new Failure(NONE, "no media for this video");
         r.videoId = expectedId;
         r.video.sort((x, y) -> y.h != x.h ? Integer.compare(y.h, x.h) : Integer.compare(y.bandwidth, x.bandwidth));
@@ -216,12 +217,43 @@ final class FbResolver {
                 String hd = j.optString("browser_native_hd_url", ""), sd = j.optString("browser_native_sd_url", "");
                 if (r.muxedHd == null && hd.length() > 0 && validMedia(hd)) r.muxedHd = hd;
                 if (r.muxedSd == null && sd.length() > 0 && validMedia(sd)) r.muxedSd = sd;
+                // The plain single-file fields the page also carries (the names the Facebook Lite-era pages use). Same CDN check.
+                if (r.muxedHd == null) r.muxedHd = firstMedia(j, "hd_src", "playable_url_quality_hd");
+                if (r.muxedSd == null) r.muxedSd = firstMedia(j, "sd_src", "playable_url");
             }
             java.util.Iterator<String> it = j.keys();
             while (it.hasNext()) { Object v = j.opt(it.next()); if (v instanceof JSONObject || v instanceof JSONArray) walk(v, r, id, mine); }
         } else if (o instanceof JSONArray) {
             JSONArray a = (JSONArray) o;
             for (int i = 0; i < a.length(); i++) { Object v = a.opt(i); if (v instanceof JSONObject || v instanceof JSONArray) walk(v, r, id, mine); }
+        }
+    }
+
+    /** A direct file address held in one of the page's plain fields, or null when the field is empty or not a Facebook media link. */
+    private static String firstMedia(JSONObject j, String... keys) {
+        for (String k : keys) {
+            String v = j.optString(k, "");
+            if (v.length() > 0 && validMedia(v)) return v;
+        }
+        return null;
+    }
+
+    /**
+     * Last resort when no JSON block named a file: the first quoted progressive MP4 address on Facebook's CDN anywhere in
+     * the page. Only used when the page itself carries the expected video id, so a page for another video is still refused.
+     */
+    private static void progressiveFallback(String html, String expectedId, Result r) {
+        if (expectedId == null || !html.contains("\"" + expectedId + "\"")) return;
+        int from = 0;
+        while (true) {
+            int a = html.indexOf("https", from);
+            if (a < 0) return;
+            from = a + 5;
+            int e = html.indexOf('"', a);
+            if (e < 0 || e - a > 1200) continue;
+            String u = html.substring(a, e).replace("\\/", "/");
+            if (u.indexOf(".mp4") < 0 || !validMedia(u)) continue;
+            if (r.muxedHd == null) { r.muxedHd = u; return; }
         }
     }
 

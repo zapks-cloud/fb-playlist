@@ -4,6 +4,13 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 and versions follow [Semantic Versioning](https://semver.org/) (`MAJOR.MINOR.PATCH`; Android `versionCode` increases with every release).
 The detailed per-build notes of the early 3.x to 7.9 builds are in [docs/history](docs/history).
 
+## [7.11.0] - 2026-12-23
+### Changed
+- YouTube is gone from the app: the embedded player, the optional YouTube sign-in, the phone-side YouTube extractor and every screen, setting, string and asset that existed only for it. The app plays Facebook videos only.
+- A YouTube link left in an older playlist now shows a plain message that YouTube links are no longer supported, with Next and Home, instead of failing or hanging.
+- Facebook: the page reader also accepts the `hd_src`, `sd_src`, `playable_url` and `playable_url_quality_hd` fields, and when the page's data names no file at all it falls back to the first progressive MP4 address on Facebook's CDN found in the page.
+- Media requests now send the Facebook Referer, and the signed files are still read fresh on every play (nothing is cached).
+
 ## [7.10.19] - 2026-12-01
 ### Changed
 - Embedded YouTube player: the iframe takes no pointer events at all, and the black cover returns for 1.8 s after every pause, seek or buffering, when YouTube shows its own buttons again.

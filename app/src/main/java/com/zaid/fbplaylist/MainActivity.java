@@ -74,12 +74,10 @@ import java.util.regex.Pattern;
 @androidx.media3.common.util.UnstableApi
 public class MainActivity extends android.app.Activity {
     static final String ORIGIN = "https://appassets.androidplatform.net";
-    /** Identity of the app for YouTube's embedded player: the page is loaded with this base URL, so its Referer is https://<package id> (YouTube API Services required minimum functionality). */
-    static final String YT_BASE = "https://com.zaid.fbplaylist";
     static final long HIDE_DELAY_MS = 3000;
     static final long LOAD_TIMEOUT_MS = 25000;
     static final long EMBED_HINT_MS = 8000;
-    static final int ERR_NET = 0, ERR_EMBED = 1, ERR_LOGIN = 2, ERR_INVALID = 3, ERR_RESOLVE = 4, ERR_BOT = 5;
+    static final int ERR_NET = 0, ERR_EMBED = 1, ERR_LOGIN = 2, ERR_INVALID = 3, ERR_RESOLVE = 4;
     static final int REPEAT_NONE = 0, REPEAT_LIST = 1, REPEAT_ONE = 2;
     static final Pattern URLP = Pattern.compile("https?://[^\\s]+");
 
@@ -138,9 +136,6 @@ public class MainActivity extends android.app.Activity {
     SurfaceView surface;
     ExoPlayer player;
     boolean nativeMode; long lastSave;
-    boolean ytMode;           // the open video is a YouTube video in the official embedded player (assets/yt.html)
-    double ytDur;
-    boolean ytTap() { return nativeMode; }   // YouTube mode has no tap layer: nothing is drawn or caught in front of the embedded player
     FbResolver.Result nres;
     int nMode, nCur, nVidW, nVidH, nActiveH; boolean nRefetched, nSdTried;
     String nUrl;
@@ -218,7 +213,7 @@ public class MainActivity extends android.app.Activity {
         });
         ((SeekBar) findViewById(R.id.seek)).setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
             @Override public void onProgressChanged(SeekBar sb, int pr, boolean user) {
-                long dd = ytMode ? (long) (ytDur * 1000) : player != null ? player.getDuration() : 0;
+                long dd = player != null ? player.getDuration() : 0;
                 if (user && dd > 0) {
                     String t = clock(SeekMath.posFor(pr, dd));
                     ((TextView) findViewById(R.id.seek_pos)).setText(t);
@@ -228,8 +223,7 @@ public class MainActivity extends android.app.Activity {
             @Override public void onStartTrackingTouch(SeekBar sb) { seeking = true; h.removeCallbacks(hideRunnable); }
             @Override public void onStopTrackingTouch(SeekBar sb) {
                 seeking = false; findViewById(R.id.seek_bubble).setVisibility(View.INVISIBLE);
-                if (ytMode && ytDur > 0) { double t = SeekMath.posFor(sb.getProgress(), (long) (ytDur * 1000)) / 1000.0; js("seekTo(" + t + ")"); lastPos = t; updateYtUi(); }
-                else if (player != null && player.getDuration() > 0) player.seekTo(SeekMath.posFor(sb.getProgress(), player.getDuration()));
+                if (player != null && player.getDuration() > 0) player.seekTo(SeekMath.posFor(sb.getProgress(), player.getDuration()));
                 poke();
             }
         });
@@ -404,12 +398,12 @@ public class MainActivity extends android.app.Activity {
         bridgeOk = WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER);
         if (bridgeOk && WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)) {
             // The bridge is injected only into pages whose origin is exactly the local asset origin.
-            java.util.Set<String> rules = new java.util.HashSet<>(java.util.Arrays.asList(ORIGIN, YT_BASE));
+            java.util.Set<String> rules = new java.util.HashSet<>(java.util.Collections.singletonList(ORIGIN));
             WebViewCompat.addWebMessageListener(web, "fbBridge", rules, new WebViewCompat.WebMessageListener() {
                 @Override public void onPostMessage(WebView v, WebMessageCompat msg, Uri sourceOrigin, boolean isMainFrame, JavaScriptReplyProxy reply) {
                     if (!isMainFrame || sourceOrigin == null) return;
                     String so = sourceOrigin.toString();
-                    if (!ORIGIN.equals(so) && !YT_BASE.equals(so)) return;
+                    if (!ORIGIN.equals(so)) return;
                     String data = msg.getData();
                     if (data != null) onPlayerEvent(data);
                 }
@@ -421,13 +415,8 @@ public class MainActivity extends android.app.Activity {
             }
             @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
                 Uri u = r.getUrl();
-                if (ytMode && !r.isForMainFrame()) return false;
-                if (ytMode && ytDirect && u.getHost() != null && "https".equals(u.getScheme())) {
-                    String yh = u.getHost().toLowerCase(java.util.Locale.ROOT);
-                    if (yh.equals("youtube.com") || yh.endsWith(".youtube.com") || yh.endsWith(".google.com") || yh.equals("youtube-nocookie.com") || yh.endsWith(".youtube-nocookie.com")) return false;
-                }   // the YouTube player's own frames; the main page may only be ours
                 String host = u.getHost() == null ? "" : u.getHost().toLowerCase(java.util.Locale.ROOT);
-                boolean local = ("https".equals(u.getScheme()) && (host.equals("appassets.androidplatform.net") || host.equals("com.zaid.fbplaylist"))) || "about".equals(u.getScheme());
+                boolean local = ("https".equals(u.getScheme()) && host.equals("appassets.androidplatform.net")) || "about".equals(u.getScheme());
                 boolean fb = "https".equals(u.getScheme()) && (host.equals("facebook.com") || host.endsWith(".facebook.com") || host.equals("fb.watch") || host.equals("connect.facebook.net"));
                 if (fb && pageMode) {
                     String path = u.getPath() == null ? "" : u.getPath();
@@ -490,10 +479,9 @@ public class MainActivity extends android.app.Activity {
         // One tap shows or hides the controls (as before). In the native player a double tap seeks 10 s: left half back, right half forward.
         final android.view.GestureDetector gd = new android.view.GestureDetector(this, new android.view.GestureDetector.SimpleOnGestureListener() {
             @Override public boolean onDown(android.view.MotionEvent e) { return true; }
-            @Override public boolean onSingleTapUp(android.view.MotionEvent e) { if (!ytTap()) tapOverlay(); return true; }
-            @Override public boolean onSingleTapConfirmed(android.view.MotionEvent e) { if (ytTap()) tapOverlay(); return true; }
+            @Override public boolean onSingleTapUp(android.view.MotionEvent e) { tapOverlay(); return true; }
             @Override public boolean onDoubleTap(android.view.MotionEvent e) {
-                if (!ytTap() || !started) return true;
+                if (!started) return true;
                 long d = SeekMath.sideDelta(e.getX(), overlay.getWidth());
                 if (d != 0) { seekBy(d); flashSeek(d > 0); }
                 return true;
@@ -543,7 +531,6 @@ public class MainActivity extends android.app.Activity {
         if (fullscreen) { leaveFullscreenState(); setRequestedOrientation(android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT); }   // Home after full screen stays portrait, even if the phone is held sideways; the next video unlocks it
         applyLayout();
         applySystemUi(true);
-        ytMode = false;
         releasePlayer(); dropPre(); web.setVisibility(View.VISIBLE);
         findViewById(R.id.btn_quality).setVisibility(View.GONE);
         web.loadUrl("about:blank");
@@ -566,8 +553,7 @@ public class MainActivity extends android.app.Activity {
         cancelNextCountdown();
         idx = i; lastPos = resumeAt; pendingResume = 0;
         saveProgress();
-        token++; started = false; playing = false; currentError = null; pageMode = false; pageStyled = true; ytDur = 0;
-        if (ytMode) { ytMode = false; applyLayout(); }
+        token++; started = false; playing = false; currentError = null; pageMode = false; pageStyled = true;
         updateSeekEnabled();
         releasePlayer(); web.setVisibility(View.VISIBLE);
         if (pre != null && (store.items.isEmpty() || !pre.url.equals(PlaylistStore.canonical(store.items.get(idx).url)))) dropPre();
@@ -590,9 +576,8 @@ public class MainActivity extends android.app.Activity {
         updateInfo();
         showControls();
         if (!bridgeOk) { showError(getString(R.string.err_bridge), ERR_NET); return; }
-        String yt = PlaylistStore.youtubeId(it.url);
         String c = PlaylistStore.canonical(it.url);
-        if (yt != null) playYoutube(yt, resumeAt, my);
+        if (PlaylistStore.isYoutube(it.url)) showError(getString(R.string.err_yt_gone), ERR_INVALID);
         else if (PlaylistStore.pageModeFor(pageUrls, it.url)) playPage(c != null ? c : it.url, my);
         else if (c != null) play(c, resumeAt, my);
         else if (PlaylistStore.validHost(it.url)) resolve(it.url, my);
@@ -662,143 +647,8 @@ public class MainActivity extends android.app.Activity {
         h.postDelayed(() -> { if (my == token && !started && currentError == null && PlaylistStore.canonical(store.items.get(idx).url) == null) showError(getString(R.string.err_resolve) + "\n[" + lastSeenShape + "]", ERR_RESOLVE); }, LOAD_TIMEOUT_MS);
     }
 
-    /** YouTube: only the official embedded player (IFrame API) inside our own page. No stream extraction, no sign-in, no cookies of ours. */
-    boolean ytDirect; String ytId; double ytResume; boolean ytEnded, ytPaused;
-    int ytOembed;   // HTTP status of the last YouTube oEmbed check (0 = unknown/offline)
-    String ytNativeId, ytNpDetail = "";
-
-    /** YouTube: first the phone-side extractor + our own player; if that fails, the embedded player below. */
-    void playYoutube(String id, double resumeAt, final int my) {
-        if (my != token) return;
-        ytNpDetail = ""; ytRetried = false;
-        if (!YtNative.enabled || System.currentTimeMillis() - prefs.getLong("yt_np_fail", 0) < 6 * 3600_000L) { playYoutubeEmbed(id, resumeAt, my); return; }   // the phone-side chain failed recently on this network: go straight to the embed
-        ytNativeId = id; ytMode = false;
-        try { web.loadUrl("about:blank"); } catch (Exception ignored) { }
-        web.setVisibility(View.INVISIBLE);
-        nUrl = null; nMode = 0; nRefetched = true; nSdTried = true; nres = null;
-        showLoadingText(getString(R.string.resolving));
-        new Thread(() -> {
-            FbResolver.Result r = null; String why = null;
-            try { r = YtNative.resolveAll(id); } catch (Throwable t) { why = t.getMessage() == null ? t.getClass().getSimpleName() : t.getMessage(); }
-            final FbResolver.Result fr = r; final String fw = why;
-            h.post(() -> {
-                if (my != token) return;
-                if (fr != null) { startNative(fr, resumeAt, my, null); return; }
-                ytNativeId = null; ytNpDetail = "np " + fw;
-                prefs.edit().putLong("yt_np_fail", System.currentTimeMillis()).apply();
-                playYoutubeEmbed(id, resumeAt, my);
-            });
-        }, "yt-native").start();
-    }
-
-    boolean ytRetried;
-    void playYoutubeEmbed(String id, double resumeAt, final int my) {
-        if (my != token) return;
-        ytNativeId = null;
-        ytMode = true; overlay.setVisibility(View.GONE);
-        applyLayout();
-        showLoadingText(getString(R.string.resolving)); web.setVisibility(View.INVISIBLE);   // the spinner stays up until the first picture
-        try { android.webkit.CookieManager.getInstance().setAcceptThirdPartyCookies(web, true); } catch (Exception ignored) { }
-        setYtUa(true);
-        ytOembed = 0; ytDirect = false; ytId = id; ytResume = resumeAt;
-        new Thread(() -> {
-            int code = 0;
-            try {
-                java.net.HttpURLConnection c = (java.net.HttpURLConnection) new java.net.URL("https://www.youtube.com/oembed?format=json&url=" + URLEncoder.encode("https://www.youtube.com/watch?v=" + id, "UTF-8")).openConnection();
-                c.setConnectTimeout(8000); c.setReadTimeout(8000);
-                c.setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 Chrome/120 Mobile Safari/537.36");
-                code = c.getResponseCode(); c.disconnect();
-            } catch (Exception ignored) { }
-            final int oc = code;
-            h.post(() -> {
-                if (my != token) return;
-                ytOembed = oc;
-                if (oc == 401 || oc == 403 || oc == 404) { showError(getString(R.string.err_yt) + "\n[oembed " + oc + "]", ERR_EMBED); return; }
-                try {
-                    web.loadDataWithBaseURL(YT_BASE + "/", ytPage(id, my, (long) resumeAt), "text/html", "utf-8", null);
-                } catch (Exception e) { showError(getString(R.string.err_load), ERR_NET); }
-            });
-        }, "yt-oembed").start();
-        h.postDelayed(() -> { if (my == token && ytMode && !ytDirect && !started && currentError == null && !ytRetried) { ytRetried = true; playYoutubeEmbed(id, resumeAt, my); } }, 14000);
-        h.postDelayed(() -> { if (my == token && ytMode && !ytDirect && !started && currentError == null) showError(getString(R.string.err_load) + "\n[yt timeout, oembed " + ytOembed + (ytNpDetail.isEmpty() ? "" : ", " + ytNpDetail) + "]", ERR_NET); }, LOAD_TIMEOUT_MS);
-    }
-
-    /** Fallback when the embedded iframe answers 150/101/153: load YouTube's own embed page as the main page with a Referer that names the app, and drive its <video> from here. */
-    /** YouTube fingerprints the stock WebView user agent ("; wv", "Version/4.0"); a YouTube page gets the plain Chrome form of the same version, anything else gets the stock one back. */
-    boolean ytUaOn;
-    void setYtUa(boolean yt) {
-        try {
-            if (!yt) { if (ytUaOn) { web.getSettings().setUserAgentString(null); ytUaOn = false; } return; }
-            String def = WebSettings.getDefaultUserAgent(this);
-            web.getSettings().setUserAgentString(def.replace("; wv", "").replace(" Version/4.0", ""));
-            ytUaOn = true;
-        } catch (Exception ignored) { }
-    }
-
-    void startYtDirect(String id, double resumeAt, final int my) {
-        if (my != token) return;
-        setYtUa(true);
-        ytDirect = true; started = false; ytEnded = false; ytPaused = true; currentError = null;
-        statePanel.setVisibility(View.GONE); loadingView.setVisibility(View.VISIBLE);
-        web.setVisibility(View.VISIBLE);
-        try { android.webkit.CookieManager.getInstance().setAcceptThirdPartyCookies(web, true); } catch (Exception ignored) { }
-        String u = "https://www.youtube-nocookie.com/embed/" + id + "?autoplay=1&controls=0&disablekb=1&fs=0&modestbranding=1&rel=0&playsinline=1&iv_load_policy=3&enablejsapi=1&start=" + Math.max(0, (long) resumeAt)
-            + "&origin=" + YT_BASE;
-        java.util.Map<String, String> hd = new java.util.HashMap<>();
-        hd.put("Referer", YT_BASE + "/");
-        web.loadUrl(u, hd);
-        h.postDelayed(() -> ytDirectPoll(my), 1000);
-        h.postDelayed(() -> { if (my == token && ytDirect && !started && currentError == null) showError(getString(R.string.err_load) + "\n[direct, no video]", ERR_NET); }, LOAD_TIMEOUT_MS);
-    }
-
-    void ytDirectPoll(final int my) {
-        if (my != token || !ytDirect || !ytMode || web == null) return;
-        web.evaluateJavascript(asset("yt_direct.js"), raw -> {
-            if (my != token || !ytDirect) return;
-            try {
-                Object val = new org.json.JSONTokener(raw == null ? "null" : raw).nextValue();
-                if (val instanceof String) {
-                    JSONObject r = new JSONObject((String) val);
-                    String t = String.valueOf(my);
-                    if ("bot".equals(r.optString("err")) && !started) { showError(getString(R.string.err_yt_bot) + "\n[bot wall, direct" + (ytNpDetail.isEmpty() ? "" : ", " + ytNpDetail) + "]", ERR_BOT); return; }
-                    if (r.optString("err").length() > 0 && !started) { onPlayerEvent(new JSONObject().put("e", "yterror").put("code", 150).put("t", t).toString()); return; }
-                    if (r.optInt("v") == 1) {
-                        double pos = r.optDouble("pos", 0), dur = r.optDouble("dur", 0);
-                        boolean paused = r.optBoolean("paused", true), ended = r.optBoolean("ended", false);
-                        if (!started) { if (!paused && pos > 0) { ytPaused = false; onPlayerEvent(new JSONObject().put("e", "started").put("t", t).toString()); } }
-                        else {
-                            if (ended && !ytEnded) { ytEnded = true; onPlayerEvent(new JSONObject().put("e", "finished").put("t", t).toString()); }
-                            else if (!ended && paused != ytPaused) { ytPaused = paused; onPlayerEvent(new JSONObject().put("e", paused ? "paused" : "continued").put("t", t).toString()); }
-                        }
-                        if (started) onPlayerEvent(new JSONObject().put("e", "progress").put("pos", pos).put("dur", dur).put("t", t).toString());
-                    }
-                }
-            } catch (Exception ignored) { }
-        });
-        h.postDelayed(() -> ytDirectPoll(my), 1000);
-    }
-
-    /** The bundled yt.html with the video id, token and resume position filled in (the id is checked here and again in the page). */
-    String ytPage(String id, int tok, long pos) throws java.io.IOException {
-        return buildYtPage(readAsset("yt.html"), id, tok, pos);
-    }
-
-    static String buildYtPage(String html, String id, int tok, long pos) {
-        if (id == null || !id.matches("[A-Za-z0-9_-]{11}")) throw new IllegalArgumentException("bad video id");
-        return html.replace("__YT_ID__", id).replace("__YT_TOKEN__", String.valueOf(tok)).replace("__YT_POS__", String.valueOf(Math.max(0, pos)));
-    }
-
-    String readAsset(String name) throws java.io.IOException {
-        try (java.io.InputStream in = getAssets().open(name); java.io.ByteArrayOutputStream bo = new java.io.ByteArrayOutputStream()) {
-            byte[] b = new byte[4096]; int n;
-            while ((n = in.read(b)) > 0) bo.write(b, 0, n);
-            return bo.toString("UTF-8");
-        }
-    }
-
     void playEmbed(String canonicalUrl, double resumeAt, final int my) {
         if (my != token) return;
-        setYtUa(false);
         try { android.webkit.CookieManager.getInstance().setAcceptThirdPartyCookies(web, false); } catch (Exception ignored) { }
         try {
             String url = ORIGIN + "/assets/player.html?h=" + URLEncoder.encode(canonicalUrl, "UTF-8")
@@ -820,7 +670,6 @@ public class MainActivity extends android.app.Activity {
     void play(String canonicalUrl, double resumeAt, final int my) {
         if (my != token) return;
         try { android.webkit.CookieManager.getInstance().setAcceptThirdPartyCookies(web, false); } catch (Exception ignored) { }
-        setYtUa(false); ytNativeId = null;
         nUrl = canonicalUrl; nMode = 0; nRefetched = false; nSdTried = false; nres = null;
         web.loadUrl("about:blank"); web.setVisibility(View.INVISIBLE);
         // A part that was fetched ahead while the previous one played starts from its already-buffered player.
@@ -867,7 +716,8 @@ public class MainActivity extends android.app.Activity {
 
     DefaultHttpDataSource.Factory httpFactory() {
         return new DefaultHttpDataSource.Factory()
-            .setUserAgent(ytNativeId != null && YtNative.playUa != null ? YtNative.playUa : "Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/151.0 Mobile Safari/537.36")
+            .setUserAgent("Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/151.0 Mobile Safari/537.36")
+            .setDefaultRequestProperties(java.util.Collections.singletonMap("Referer", "https://www.facebook.com/"))   // the CDN serves these signed links to the Facebook page that lists them
             .setAllowCrossProtocolRedirects(false);
     }
 
@@ -953,7 +803,6 @@ public class MainActivity extends android.app.Activity {
                 // Fallback ladder: adaptive -> fixed video+audio -> single file -> fresh links once (they expire) -> visible error.
                 if (nCur < 2 && effectiveMode(r, nCur + 1) > nCur) { nMode = nCur + 1; startNative(r, pos, my, null); }
                 else if (FbResolver.canFallBackToSd(r, nCur, nSdTried)) { nSdTried = true; nMode = 2; startNative(r, pos, my, null); }   // HD file failed (for example a codec this phone lacks): the SD file
-                else if (ytNativeId != null) { String yid = ytNativeId; prefs.edit().putLong("yt_np_fail", System.currentTimeMillis()).apply(); ytNpDetail = "np play " + YtNative.lastClient + " " + e.getErrorCodeName(); releasePlayer(); web.setVisibility(View.VISIBLE); playYoutubeEmbed(yid, pos, my); }
                 else if (!nRefetched) { nRefetched = true; nMode = 0; releasePlayerKeepSurface(); resolveNative(my, pos); }
                 else { releasePlayer(); web.setVisibility(View.VISIBLE); showError(getString(R.string.err_load) + "\n[" + modeName(nCur) + ": " + e.getErrorCodeName() + "]", ERR_NET); }
             }
@@ -1055,11 +904,10 @@ public class MainActivity extends android.app.Activity {
 
     /** Playback tools follow the state: loading = all dimmed and off; error = only previous/next stay on; playing or paused = all on. */
     void updateSeekEnabled() {
-        boolean seekOn = (nativeMode && started && player != null) || (ytMode && started);
+        boolean seekOn = nativeMode && started && player != null;
         boolean playOn = started;
         boolean navOn = (started || currentError != null) && !nextPending;
         setOn(R.id.btn_back10, seekOn); setOn(R.id.btn_fwd10, seekOn); setOn(R.id.seek, seekOn);
-        if (ytMode && started) findViewById(R.id.seek_row).setVisibility(View.VISIBLE);
         setOn(R.id.btn_play, playOn); setOn(R.id.btn_prev, navOn); setOn(R.id.btn_next, navOn);
     }
     /** Landscape: the chips move into the main row (one line instead of two), the play button and paddings shrink, so the tools take the smallest bottom strip. */
@@ -1148,7 +996,6 @@ public class MainActivity extends android.app.Activity {
     }
 
     void seekBy(long deltaMs) {
-        if (ytMode && started) { js("seekBy(" + deltaMs + ")"); lastPos = Math.max(0, lastPos + deltaMs / 1000.0); updateYtUi(); return; }
         if (player == null || !started) return;
         player.seekTo(SeekMath.jump(player.getCurrentPosition(), deltaMs, player.getDuration()));
         updateSeekUi();
@@ -1242,7 +1089,6 @@ public class MainActivity extends android.app.Activity {
                 } else if (!started) {
                     if (!paused && ct > 0) {
                         started = true; playing = true; currentError = null;
-                    if (ytMode) web.setVisibility(View.VISIBLE);
                         loadingView.setVisibility(View.GONE);
                         statePanel.setVisibility(View.GONE);
                         keepScreen(true); updatePlayIcon();
@@ -1289,10 +1135,9 @@ public class MainActivity extends android.app.Activity {
             switch (e) {
                 case "started":
                     started = true; playing = true; currentError = null;
-                    if (ytMode) web.setVisibility(View.VISIBLE);
                     loadingView.setVisibility(View.GONE);
                     statePanel.setVisibility(View.GONE);
-                    overlay.setVisibility(ytMode ? View.GONE : View.VISIBLE);   // now taps toggle the controls (never in front of the YouTube player)
+                    overlay.setVisibility(View.VISIBLE);   // now taps toggle the controls
                     keepScreen(true); updatePlayIcon(); updateSeekEnabled();
                     if (bg) { js("pause()"); playing = false; keepScreen(false); updatePlayIcon(); }   // loaded while the app was left: stay paused
                     findViewById(R.id.btn_quality).setVisibility(View.GONE);
@@ -1310,14 +1155,6 @@ public class MainActivity extends android.app.Activity {
                     break;
                 case "progress":
                     lastPos = o.optDouble("pos", lastPos); saveProgress();
-                    if (ytMode) { ytDur = o.optDouble("dur", ytDur); updateYtUi(); }
-                    break;
-                case "yterror":
-                    if (ytMode) {
-                        int ec = o.optInt("code");
-                        if (!ytDirect && ytId != null && (ec == 150 || ec == 101 || ec == 153) && ytOembed != 401 && ytOembed != 403 && ytOembed != 404) { startYtDirect(ytId, ytResume, token); break; }
-                        showError(getString(R.string.err_yt) + "\n[" + ec + ", oembed " + ytOembed + (ytDirect ? ", direct" : "") + (ytNpDetail.isEmpty() ? "" : ", " + ytNpDetail) + "]", ERR_EMBED);
-                    }
                     break;
                 case "finished":
                     if (!started) return;
@@ -1331,19 +1168,6 @@ public class MainActivity extends android.app.Activity {
         } catch (Exception ignored) { }
     }
 
-    /** Time labels and the thin progress line follow the YouTube player's reports (display only; the seek bar stays off). */
-    void updateYtUi() {
-        if (!ytMode || !started) return;
-        long p = (long) (lastPos * 1000), d = (long) (ytDur * 1000);
-        if (seeking) return;
-        SeekBar sb = findViewById(R.id.seek);
-        if (d > 0) { sb.setMax(SeekMath.BAR_MAX); sb.setProgress(SeekMath.barFor(p, d)); }
-        ((TextView) findViewById(R.id.seek_pos)).setText(clock(p));
-        ((TextView) findViewById(R.id.seek_dur)).setText(d > 0 ? clock(d) : "");
-        ((TextView) findViewById(R.id.hud_pos)).setText(clock(p));
-        ((TextView) findViewById(R.id.hud_dur)).setText(d > 0 ? clock(d) : "");
-        ((android.widget.ProgressBar) findViewById(R.id.hud_bar)).setProgress(d > 0 ? SeekMath.barFor(p, d) : 0);
-    }
 
     void showError(String msg) { showError(msg, ERR_NET); }
 
@@ -1352,7 +1176,6 @@ public class MainActivity extends android.app.Activity {
         findViewById(R.id.err_icon).setVisibility(getResources().getConfiguration().orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE ? View.GONE : View.VISIBLE);   // keeps the buttons on screen in landscape
         if (store.single) { msg = singleErrorText(msg); if (sharedUrl != null) shared.setFailed(sharedUrl, true); }
         currentError = msg;
-        if (ytMode) { web.loadUrl("about:blank"); web.setVisibility(View.GONE); }
         hideHint();
         if (pageMode) { web.evaluateJavascript(asset("page_style_off.js"), null); overlay.setVisibility(View.GONE); }
         loadingView.setVisibility(View.GONE);
@@ -1367,11 +1190,11 @@ public class MainActivity extends android.app.Activity {
 
     void applyErrButtons(int kind) {
         Button retry = findViewById(R.id.btn_retry), next = findViewById(R.id.btn_err_next), fb = findViewById(R.id.btn_open_fb), home = findViewById(R.id.btn_err_home2);
-        fb.setText(ytMode ? R.string.open_yt : R.string.open_fb);
-        boolean showRetry = kind == ERR_NET || kind == ERR_EMBED || kind == ERR_RESOLVE || kind == ERR_BOT;
-        boolean showFb = kind == ERR_NET || kind == ERR_EMBED || kind == ERR_LOGIN || kind == ERR_BOT;
+        fb.setText(R.string.open_fb);
+        boolean showRetry = kind == ERR_NET || kind == ERR_EMBED || kind == ERR_RESOLVE;
+        boolean showFb = kind == ERR_NET || kind == ERR_EMBED || kind == ERR_LOGIN;
         boolean showNext = !store.single;
-        Button primary = kind == ERR_NET || kind == ERR_RESOLVE ? retry : kind == ERR_LOGIN || kind == ERR_BOT ? fb : (store.single ? home : next);   // embed and invalid: next (home for a single video)
+        Button primary = kind == ERR_NET || kind == ERR_RESOLVE ? retry : kind == ERR_LOGIN ? fb : (store.single ? home : next);   // embed and invalid: next (home for a single video)
         retry.setVisibility(showRetry ? View.VISIBLE : View.GONE);
         fb.setVisibility(showFb ? View.VISIBLE : View.GONE);
         next.setVisibility(showNext ? View.VISIBLE : View.GONE);
@@ -1438,7 +1261,6 @@ public class MainActivity extends android.app.Activity {
 
     final Runnable hideHintRunnable = this::hideHint;
     void maybeShowHint() {
-        if (ytMode) return;   // no tap layer on YouTube: our controls are always visible
         if (prefs.getBoolean("hint_seen_v1", false)) return;
         prefs.edit().putBoolean("hint_seen_v1", true).apply();
         View hv = findViewById(R.id.hint);
@@ -1540,7 +1362,7 @@ public class MainActivity extends android.app.Activity {
     boolean landscape() { return rootView != null && rootView.getWidth() > rootView.getHeight(); }
 
     /** Controls are overlaid on a full-size video (never resized). They show on tap and hide after 3 s. */
-    /** Status bar: with the controls, except that a YouTube player in landscape or full screen hides it until the controls show (its lower bar stays on screen). */
+    /** Status bar: shown with the controls, and always in a full-screen landscape player. */
     boolean barsOn() { return controlsShown; }
 
     boolean chromeOn() { return controlsShown; }   // controls fade after a few seconds in every mode; a tap on the video brings them back
@@ -1585,12 +1407,10 @@ public class MainActivity extends android.app.Activity {
         if (!nextPending) findViewById(R.id.next_card).setVisibility(View.GONE);
         findViewById(R.id.chip).setVisibility(View.GONE);
         rootView.setBackgroundColor(Color.BLACK);
-        if (ytMode) {   // YouTube: the player keeps the full screen and never moves; our controls float over it
-            vp.topMargin = 0; vp.width = W; vp.height = H; vp.gravity = Gravity.TOP;
-        } else vp.topMargin = 0;
+        vp.topMargin = 0;
         videoBox.setLayoutParams(vp); lowerPage.setLayoutParams(lpw);
         boolean homeUp = emptyPanel.getVisibility() == View.VISIBLE;
-        setFade(topBar, chrome && !homeUp && !fullscreen && !(ytMode && W > H));
+        setFade(topBar, chrome && !homeUp && !fullscreen);
         setFade(lowerPage, chrome && !homeUp);
         findViewById(R.id.hud).setVisibility(View.GONE);   // progress and times show only with the controls
         applySystemUi(barsOn());
@@ -1706,7 +1526,6 @@ public class MainActivity extends android.app.Activity {
         rootView.post(this::applyLayout);
         if (nativeMode && started) { fitSurface(); return; }
         if (emptyPanel.getVisibility() == View.VISIBLE) return;   // Home is showing (for example the portrait lock after closing a full-screen video): rotation must not start a video
-        if (ytMode && started) return;   // the embed is 100% wide: rotation only re-lays it out, the video keeps playing
         if (!store.items.isEmpty() && (started || currentError == null)) go(idx, lastPos);
     }
 
@@ -2440,7 +2259,6 @@ public class MainActivity extends android.app.Activity {
         body.addView(spacer(8));
         body.addView(settingsCard(settingsRow(getString(R.string.upd_row), getString(R.string.upd_row_sub), null, null, v -> showUpdate())));
         body.addView(spacer(8));
-        body.addView(settingsCard(settingsRow(getString(R.string.yt_acct_row), getString(ytSignedIn() ? R.string.yt_acct_on : R.string.yt_acct_off), null, null, v -> showYtSignIn())));
         // Danger zone, last, apart from the normal rows, with its own confirmation
         View gap = spacer(28); body.addView(gap);
         TextView dz = groupLabel(getString(R.string.danger_zone)); dz.setTextColor(0xFFFF5C6C); body.addView(dz);
@@ -2527,103 +2345,6 @@ public class MainActivity extends android.app.Activity {
                 showUpdatePrompt(vn, r.notes);
             });
         }, "upd-auto").start();
-    }
-
-    /** True when the app's WebView holds a YouTube sign-in (the SAPISID cookie exists). Only the cookie name is checked, never its value. */
-    boolean ytSignedIn() {
-        try {
-            String c = android.webkit.CookieManager.getInstance().getCookie("https://www.youtube.com");
-            return c != null && (c.contains("SAPISID=") || c.contains("__Secure-3PAPISID="));
-        } catch (Exception e) { return false; }
-    }
-
-    private static final int REQ_ACCT = 4711, REQ_GRANT = 4712;
-    private java.util.function.Consumer<android.content.Intent> acctResult;
-
-    @Override protected void onActivityResult(int req, int res, android.content.Intent data) {
-        super.onActivityResult(req, res, data);
-        if ((req == REQ_ACCT || req == REQ_GRANT) && acctResult != null) { java.util.function.Consumer<android.content.Intent> cb = acctResult; acctResult = null; cb.accept(res == RESULT_OK ? (data != null ? data : new android.content.Intent()) : null); }
-    }
-
-    /**
-     * Optional YouTube sign-in. No typing: the system account chooser lists the Google accounts already on the phone and the user picks one.
-     * Step 1: ask Android for a web-login token of that account and let YouTube's own page consume it (MergeSession), which signs the app's WebView in.
-     * Step 2 (when Google refuses a token to this app): open Google's sign-in page for the chosen address, so only the one-time confirmation is left.
-     * The signed-in WebView session is what lets YouTube's embedded player play on networks where anonymous playback is refused.
-     */
-    void showYtSignIn() {
-        final LinearLayout body = new LinearLayout(this);
-        body.setOrientation(LinearLayout.VERTICAL);
-        body.setPadding(dp(16), dp(8), dp(16), dp(16));
-        final Dialog d = page(getString(R.string.yt_acct_row), body);
-        final TextView status = tv(getString(ytSignedIn() ? R.string.yt_acct_on : R.string.yt_acct_off), 15, pal(R.attr.pText), R.font.tajawal_medium);
-        body.addView(status, lp(-1, -2, 0, 0, 0, 8));
-        body.addView(tv(getString(R.string.yt_acct_note), 13, pal(R.attr.pSec), R.font.tajawal_regular), lp(-1, -2, 0, 0, 0, 12));
-        final Button out = pillBtn(getString(R.string.yt_acct_signout), 2);
-        final Button in = pillBtn(getString(R.string.yt_acct_signin), 0);
-        body.addView(in, lp(-1, dp(56), 0, 0, 0, 0));
-        body.addView(out, lp(-1, dp(48), 0, 8, 0, 0));
-        out.setVisibility(ytSignedIn() ? View.VISIBLE : View.GONE);
-        final WebView[] holder = {null};
-        d.setOnDismissListener(x -> { acctResult = null; try { android.webkit.CookieManager.getInstance().flush(); if (holder[0] != null) { holder[0].stopLoading(); holder[0].destroy(); } } catch (Exception ignored) { } });
-        final java.util.function.Consumer<Integer> step = id -> status.setText(getString(id));
-        final java.util.function.BiConsumer<Integer, Throwable> fail = (id, t) -> status.setText(getString(id) + "\n" + (t == null ? "" : t.getClass().getSimpleName() + ": " + String.valueOf(t.getMessage())));
-        final Runnable refresh = () -> { boolean on = ytSignedIn(); status.setText(on ? R.string.yt_acct_on : R.string.yt_acct_off); out.setVisibility(on ? View.VISIBLE : View.GONE); };
-        final java.util.function.Consumer<String> openWeb = url -> {
-            in.setVisibility(View.GONE); out.setVisibility(View.GONE);
-            if (holder[0] == null) {
-                final WebView lw = new WebView(this);
-                WebSettings ws = lw.getSettings();
-                ws.setJavaScriptEnabled(true); ws.setDomStorageEnabled(true);
-                try { String def = WebSettings.getDefaultUserAgent(this); ws.setUserAgentString(def.replace("; wv", "").replace(" Version/4.0", "")); } catch (Exception ignored) { }
-                android.webkit.CookieManager cm = android.webkit.CookieManager.getInstance();
-                cm.setAcceptCookie(true); cm.setAcceptThirdPartyCookies(lw, true);
-                lw.setWebViewClient(new android.webkit.WebViewClient() {
-                    @Override public void onPageFinished(WebView view, String u) { cm.flush(); if (ytSignedIn()) refresh.run(); }
-                });
-                int hh = getResources().getDisplayMetrics().heightPixels - dp(220);
-                body.addView(lw, lp(-1, Math.max(dp(320), hh), 0, 8, 0, 0));
-                holder[0] = lw;
-            }
-            holder[0].loadUrl(url);
-        };
-        final String cont = android.net.Uri.encode("https://m.youtube.com/");
-        in.setOnClickListener(v -> {
-            step.accept(R.string.yt_step_tap);
-            android.content.Intent pick;
-            try { pick = android.accounts.AccountManager.newChooseAccountIntent(null, null, new String[]{"com.google"}, null, null, null, null); }
-            catch (Throwable t) { fail.accept(R.string.yt_err_chooser, t); openWeb.accept("https://accounts.google.com/ServiceLogin?service=youtube&continue=" + cont); return; }
-            acctResult = r1 -> {
-                String name = r1 == null ? null : r1.getStringExtra(android.accounts.AccountManager.KEY_ACCOUNT_NAME);
-                if (name == null) { status.setText(R.string.yt_acct_none); Toast.makeText(this, R.string.yt_acct_none, Toast.LENGTH_LONG).show(); return; }
-                final String fallback = "https://accounts.google.com/ServiceLogin?service=youtube&continue=" + cont + "&Email=" + android.net.Uri.encode(name);
-                status.setText(getString(R.string.yt_acct_working, name));
-                final android.accounts.Account acct = new android.accounts.Account(name, "com.google");
-                try {
-                    android.accounts.AccountManager.get(this).getAuthToken(acct, "weblogin:service=youtube&continue=https://m.youtube.com/", null, this, fut -> {
-                        try {
-                            android.os.Bundle b = fut.getResult();
-                            android.content.Intent need = b.getParcelable(android.accounts.AccountManager.KEY_INTENT);
-                            String tok = b.getString(android.accounts.AccountManager.KEY_AUTHTOKEN);
-                            if (tok != null && !tok.isEmpty()) {
-                                String url = tok.startsWith("http") ? tok : "https://accounts.google.com/MergeSession?uberauth=" + android.net.Uri.encode(tok) + "&continue=" + cont + "&source=AndroidWebLogin";
-                                step.accept(R.string.yt_step_token); openWeb.accept(url);
-                            } else if (need != null) {
-                                acctResult = r2 -> openWeb.accept(fallback);
-                                startActivityForResult(need, REQ_GRANT);
-                            } else openWeb.accept(fallback);
-                        } catch (Throwable t) { fail.accept(R.string.yt_err_token, t); openWeb.accept(fallback); }
-                    }, h);
-                } catch (Throwable t) { fail.accept(R.string.yt_err_token, t); openWeb.accept(fallback); }
-            };
-            try { startActivityForResult(pick, REQ_ACCT); step.accept(R.string.yt_step_chooser); }
-            catch (Throwable t) { fail.accept(R.string.yt_err_chooser, t); openWeb.accept("https://accounts.google.com/ServiceLogin?service=youtube&continue=" + cont); }
-        });
-        out.setOnClickListener(v -> {
-            android.webkit.CookieManager cm = android.webkit.CookieManager.getInstance();
-            cm.removeAllCookies(ok -> { cm.flush(); h.post(refresh); });
-        });
-        d.show();
     }
 
     void showUpdate() { showUpdate(false); }

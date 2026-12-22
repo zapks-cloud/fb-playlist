@@ -17,7 +17,7 @@
     <string name="err_load">Could not play this video. It may be private, need a login, or not be public. Retry, or skip to the next one yourself.</string>
     <string name="err_resolve">Could not prepare this video.</string>
     <string name="err_login">This video needs a Facebook login or is not public. You can skip this part yourself.</string>
-    <string name="err_invalid">This is not a valid Facebook or YouTube link.</string>
+    <string name="err_invalid">This is not a valid Facebook link.</string>
     <string name="err_bridge">Your WebView does not support the secure message channel. Update Android System WebView and try again.</string>
     <string name="err_embed">This video does not play inside the app. You can open it in Facebook or skip to the next one.</string>
     <string name="open_fb">Open in Facebook</string>
@@ -28,7 +28,7 @@
     <string name="home_continue">Continue</string>
     <string name="home_first">Start from the first video</string>
     <string name="home_count_fmt">%d videos in your list</string>
-    <string name="home_empty_sub">Add Facebook or YouTube videos to start</string>
+    <string name="home_empty_sub">Add Facebook videos to start</string>
     <string name="fb_view">Facebook page view (captions, quality)</string>
     <string name="retry">Retry</string>
     <string name="resolving">Preparing the video</string>
@@ -37,7 +37,7 @@
     <string name="paste_hint">Paste links here. You can paste several with any text between them.</string>
     <string name="paste_add">Add</string>
     <string name="cancel">Cancel</string>
-    <string name="paste_none">No valid Facebook or YouTube links found in the text.</string>
+    <string name="paste_none">No valid Facebook links found in the text.</string>
     <string name="added_fmt">Videos added: %1$d. Duplicates ignored: %2$d.</string>
     <string name="added_title_fmt">Added video %d</string>
     <string name="settings_title">Settings</string>
@@ -88,12 +88,12 @@
     <string name="err_title">Cannot play this video</string>
     <string name="skip_next">Next</string>
     <string name="app_title">Video Playlist</string>
-    <string name="splash_sub">Play Facebook and YouTube videos in order</string>
-    <string name="empty_desc">Add your first Facebook or YouTube video to start the list.</string>
+    <string name="splash_sub">Play Facebook videos in order</string>
+    <string name="empty_desc">Add your first Facebook video to start the list.</string>
     <string name="empty_add_first">Add first video</string>
     <string name="empty_title">No videos yet</string>
     <string name="add_title">Add video</string>
-    <string name="paste_hint_short">Paste one or more Facebook or YouTube video links</string>
+    <string name="paste_hint_short">Paste one or more Facebook video links</string>
     <string name="add_to_list">Add to list</string>
     <string name="valid_links_fmt">Valid links: %d</string>
     <string name="add_plus">+ Add</string>
@@ -120,8 +120,8 @@
     <string name="link_delete">Delete video</string>
     <string name="link_delete_fmt">Delete \u201c%s\u201d?</string>
     <string name="link_delete_msg">This removes the video from the list only. Nothing changes on the original site.</string>
-    <string name="link_hint">Paste a Facebook or YouTube link</string>
-    <string name="link_bad">That is not a valid Facebook or YouTube link.</string>
+    <string name="link_hint">Paste a Facebook link</string>
+    <string name="link_bad">That is not a valid Facebook link.</string>
     <string name="link_dup">This video is already in the list.</string>
     <string name="links_empty">No videos in this list.</string>
     <string name="part_name_hint">Part name</string>
@@ -181,9 +181,6 @@
     <string name="add_status_single">One video: it will be added and played</string>
     <string name="add_status_many_fmt">%1$d links: a new list will hold them</string>
     <string name="list_auto_fmt">List %1$d</string>
-    <string name="open_yt">Open in YouTube</string>
-    <string name="err_yt_bot">YouTube is asking to sign in to confirm you are not a bot on this network. Sign in once under Settings > YouTube account, or tap "Open in YouTube".</string>
-    <string name="err_yt">YouTube does not allow this video to play inside the app (it may be private, deleted or have embedding turned off). You can open it in YouTube.</string>
     <string name="upd_row">App update</string>
     <string name="upd_row_sub">Check for a new version and install it from inside the app</string>
     <string name="upd_title">App update</string>
@@ -204,20 +201,8 @@
     <string name="upd_need_permission">Android needs your permission once to install updates from this app. Turn the option on, come back and tap Download and install again.</string>
     <string name="upd_confirm_note">Android will show its own install confirmation. The app cannot skip it.</string>
     <string name="upd_install_failed">The update could not be installed.</string>
-    <string name="yt_acct_row">YouTube account (optional)</string>
-    <string name="yt_acct_on">Signed in</string>
-    <string name="yt_acct_off">Not signed in</string>
-    <string name="yt_acct_note">If YouTube shows "confirm you are not a bot", pick one of the Google accounts on this phone, once. The account is only used to play videos inside the app. The app never sees or stores your password.</string>
-    <string name="yt_acct_signin">Sign in to YouTube</string>
-    <string name="yt_acct_signout">Sign out</string>
-    <string name="yt_acct_working">Linking %1$s…</string>
-    <string name="yt_acct_none">No account was chosen.</string>
-    <string name="yt_step_tap">1/3 Tapped, opening the account list…</string>
-    <string name="yt_step_chooser">2/3 Pick an account from the list</string>
-    <string name="yt_step_token">3/3 Google accepted, loading the YouTube page…</string>
-    <string name="yt_err_chooser">The account list could not be opened on this phone.</string>
-    <string name="yt_err_token">Google refused to link the account directly, opening the sign-in page.</string>
     <string name="upd_auto_title">Update available</string>
     <string name="upd_auto_now">Update</string>
     <string name="upd_auto_later">Later</string>
+    <string name="err_yt_gone">YouTube links are no longer supported. This app plays Facebook videos only.</string>
 </resources>
