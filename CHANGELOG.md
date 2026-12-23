@@ -4,6 +4,10 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 and versions follow [Semantic Versioning](https://semver.org/) (`MAJOR.MINOR.PATCH`; Android `versionCode` increases with every release).
 The detailed per-build notes of the early 3.x to 7.9 builds are in [docs/history](docs/history).
 
+## [7.13.1] - 2026-12-23
+### Changed
+- Free playback now sends the exact Facebook Lite identity the reference app used (the `FBAN/EMA` app marker with the Arabic locale), instead of the reconstructed one, so the page comes back public and the traffic is counted inside the free Facebook offer.
+
 ## [7.13.0] - 2026-12-23
 ### Added
 - Free playback (Facebook Lite), on by default and switchable in Settings: the page is asked for as the Facebook Lite app, which gets the public page instead of a login wall, and the video and audio files are played from the Lite video front (the same CDN host under its `z-m-` name), which the carrier counts inside the free Facebook offer.

@@ -23,9 +23,7 @@ final class FbResolver {
     private static final int MAX_BYTES = 6 * 1024 * 1024;
     private static final String UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/151.0.0.0 Safari/537.36";
     /** The Facebook Lite app identity: with it Facebook answers the public page instead of a login wall. */
-    static final String UA_LITE = "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/122.0.0.0 Mobile Safari/537.36"
-        + " [FBAN/FBLITE;FBAV/401.0.0.0.79;FBBV/123456789;FBDM/{density=2.75,width=1080,height=2340};FBLC/ar_AR;FBRV/0;FBCR/;FBMF/samsung;FBBD/samsung;"
-        + "FBPN/com.facebook.lite;FBDV/SM-A505F;FBSV/10;FBOP/1;FBCA/armeabi-v7a:armeabi;]";
+    static final String UA_LITE = "Mozilla/5.0 (Linux; Android 10; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/88.0.4324.93 Mobile Safari/537.36 [FBAN/EMA;FBLC/ar_AR;FB_WAB/368.0.0.5.95]";
     /** Set from the user's setting: ask Facebook as the Lite app, and play from the Lite video front. */
     static volatile boolean lite;
 
