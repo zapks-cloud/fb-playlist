@@ -729,15 +729,16 @@ public class MainActivity extends android.app.Activity {
 
     int savedQuality() { return prefs.getInt("q_height", 0); }   // 0 = Auto (adaptive)
 
-    /** Free playback: the app asks Facebook as the Lite app and plays from the Lite video front, which the carrier counts inside the free offer. */
+    /** Free playback: the app asks Facebook as the Lite app and plays from the Lite video front, the same thing the Lite app does. Whether the carrier counts that data as free depends on the carrier and the SIM offer, so the app does not promise it. */
     boolean zeroRateOn() { return prefs.getBoolean("zero_rate", true); }
-    boolean zeroFallback;   // this attempt already stepped back to normal data
+    boolean zeroFallback;    // this attempt already stepped back to normal data
+    boolean askingFallback;  // the normal-data question is on screen
 
     /** Finds the video files on the phone (one user-initiated page request per part) and plays them with Media3. */
     void play(String canonicalUrl, double resumeAt, final int my) {
         if (my != token) return;
         try { android.webkit.CookieManager.getInstance().setAcceptThirdPartyCookies(web, false); } catch (Exception ignored) { }
-        nUrl = canonicalUrl; nMode = 0; nRefetched = false; nSdTried = false; nres = null;
+        nUrl = canonicalUrl; nMode = 0; nRefetched = false; nSdTried = false; nres = null; zeroFallback = false;
         web.loadUrl("about:blank"); web.setVisibility(View.INVISIBLE);
         // A part that was fetched ahead while the previous one played starts from its already-buffered player.
         if (pre != null && pre.url.equals(canonicalUrl) && pre.player != null) {
@@ -873,10 +874,10 @@ public class MainActivity extends android.app.Activity {
                 if (nCur < 2 && effectiveMode(r, nCur + 1) > nCur) { nMode = nCur + 1; startNative(r, pos, my, null); }
                 else if (FbResolver.canFallBackToSd(r, nCur, nSdTried)) { nSdTried = true; nMode = 2; startNative(r, pos, my, null); }   // HD file failed (for example a codec this phone lacks): the SD file
                 else if (!nRefetched) { nRefetched = true; nMode = 0; releasePlayerKeepSurface(); resolveNative(my, pos); }
-                else if (zeroRateOn() && !zeroFallback) {   // the free path failed: play the same video over normal data instead of showing an error
-                    zeroFallback = true; nRefetched = false; nMode = 0; releasePlayerKeepSurface(); resolveNative(my, pos);
+                else if (zeroRateOn() && !zeroFallback) {   // the free path failed: normal data is never spent without an answer
+                    askDataFallback(pos, my, getString(R.string.err_load) + "\n[" + modeName(nCur) + ": " + e.getErrorCodeName() + "]", nCur);
                 }
-                else { releasePlayer(); web.setVisibility(View.VISIBLE); showError(getString(R.string.err_load) + "\n[" + modeName(nCur) + ": " + e.getErrorCodeName() + "]", ERR_NET); }
+                else { showLoadError(getString(R.string.err_load) + "\n[" + modeName(nCur) + ": " + e.getErrorCodeName() + "]", nCur); }
             }
         };
         player.addListener(l);
@@ -888,6 +889,51 @@ public class MainActivity extends android.app.Activity {
         player.setPlayWhenReady(!bg);
         fitSurface();
         h.removeCallbacks(nativeTick); h.postDelayed(nativeTick, 500);
+    }
+
+    /** Free playback failed: ask once before the app spends normal data. A remembered answer skips the question. */
+    void askDataFallback(final double pos, final int my, final String errMsg, final int nCur) {
+        int choice = PlaybackPolicy.fallbackChoice(prefs.getString("zero_fallback_choice", ""));
+        if (choice == 1) { fallBackToData(pos, my); return; }
+        if (choice == 2) { showLoadError(errMsg, nCur); return; }
+        if (askingFallback || isFinishing()) return;
+        askingFallback = true;
+        final android.widget.CheckBox remember = new android.widget.CheckBox(this);
+        remember.setText(R.string.zero_ask_remember);
+        remember.setChecked(false);
+        android.widget.LinearLayout box = new android.widget.LinearLayout(this);
+        box.setOrientation(android.widget.LinearLayout.VERTICAL);
+        box.setPadding(dp(20), dp(4), dp(20), 0);
+        box.addView(remember);
+        AlertDialog d = new AlertDialog.Builder(this)
+            .setTitle(R.string.zero_ask_title)
+            .setMessage(R.string.zero_ask_body)
+            .setView(box)
+            .setPositiveButton(R.string.zero_ask_play, (dlg, w) -> {
+                askingFallback = false;
+                if (remember.isChecked()) prefs.edit().putString("zero_fallback_choice", "yes").apply();
+                fallBackToData(pos, my);
+            })
+            .setNegativeButton(R.string.cancel, (dlg, w) -> {
+                askingFallback = false;
+                if (remember.isChecked()) prefs.edit().putString("zero_fallback_choice", "no").apply();
+                showLoadError(errMsg, nCur);
+            })
+            .setOnCancelListener(dlg -> { askingFallback = false; showLoadError(errMsg, nCur); })
+            .create();
+        d.show();
+    }
+
+    /** The user said yes: play the same part over normal data. */
+    void fallBackToData(double pos, int my) {
+        if (my != token) return;
+        zeroFallback = true; nRefetched = false; nMode = 0; releasePlayerKeepSurface(); resolveNative(my, pos);
+    }
+
+    /** No free path and no permission to spend data: the ordinary error screen, with its retry and next buttons. */
+    void showLoadError(String msg, int nCur) {
+        if (isFinishing()) return;
+        releasePlayer(); web.setVisibility(View.VISIBLE); showError(msg, ERR_NET);
     }
 
     /** Applies Auto (the player adapts) or the user's fixed size to the adaptive tracks. No restart, position kept. */

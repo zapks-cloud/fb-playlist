@@ -10,4 +10,10 @@ final class PlaybackPolicy {
     }
     /** Position (seconds) to start from for a saved position. */
     static double startPos(boolean resume, double saved) { return resume && saved > 0 ? saved : 0; }
+    /** What to do when free playback fails: 0 ask, 1 play over normal data, 2 stay on the error screen. */
+    static int fallbackChoice(String remembered) {
+        if ("yes".equals(remembered)) return 1;
+        if ("no".equals(remembered)) return 2;
+        return 0;
+    }
 }
