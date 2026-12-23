@@ -4,6 +4,11 @@ import android.content.Context;
 import android.content.SharedPreferences;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
+import android.graphics.BitmapShader;
+import android.graphics.Canvas;
+import android.graphics.Paint;
+import android.graphics.RectF;
+import android.graphics.Shader;
 import android.os.Handler;
 import android.os.Looper;
 import android.widget.ImageView;
@@ -66,7 +71,20 @@ final class Thumbs {
     static void show(Context c, ImageView v, String key) {
         if (v == null) return;
         Bitmap b = read(fileFor(c, key), 160, 96);
-        if (b != null) v.setImageBitmap(b);
+        if (b != null) v.setImageBitmap(round(b, 10 * c.getResources().getDisplayMetrics().density));
+    }
+
+    /** The corners are cut into the picture itself, so the row looks the same on every Android version. */
+    static Bitmap round(Bitmap src, float radius) {
+        if (src == null) return null;
+        try {
+            Bitmap out = Bitmap.createBitmap(src.getWidth(), src.getHeight(), Bitmap.Config.ARGB_8888);
+            Canvas c = new Canvas(out);
+            Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+            p.setShader(new BitmapShader(src, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP));
+            c.drawRoundRect(new RectF(0, 0, src.getWidth(), src.getHeight()), radius, radius, p);
+            return out;
+        } catch (Throwable t) { return src; }
     }
 
     /** Fetches a missing picture in the background and hands it to the row that asked for it. Never blocks a list. */
