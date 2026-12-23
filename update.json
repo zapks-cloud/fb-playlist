@@ -1,7 +1,7 @@
 {
-  "versionCode": 71,
-  "versionName": "7.13.1",
-  "apkUrl": "https://github.com/zapks-cloud/fb-playlist/releases/download/v7.13.1/fbplaylist-7.13.1.apk",
-  "sha256": "6ae2316398f5910148ba1bfebb42e827be71da86fe0433e995ae91f2e4b49ea4",
-  "notes": "Free playback now uses the exact Facebook Lite identity, so the page comes back public and the data counts inside the free Facebook offer."
+  "versionCode": 72,
+  "versionName": "7.13.2",
+  "apkUrl": "https://github.com/zapks-cloud/fb-playlist/releases/download/v7.13.2/fbplaylist-7.13.2.apk",
+  "sha256": "59d03c625cac31890483e8652ada99236b4ef28284b932650951cb659877c690",
+  "notes": "Free playback asks before using normal data: one dialog with a remember-my-choice box, and the setting text now says the carrier decides whether the traffic is free."
 }
