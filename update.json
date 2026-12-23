@@ -1,7 +1,7 @@
 {
-  "versionCode": 69,
-  "versionName": "7.12.1",
-  "apkUrl": "https://github.com/zapks-cloud/fb-playlist/releases/download/v7.12.1/fbplaylist-7.12.1.apk",
-  "sha256": "96882c0ca55269ca31973c649171dd42010224e1debfe0e69c76f723a1eac546",
-  "notes": "The update now shows a progress window with the percentage and the megabytes moved, then preparing the install."
+  "versionCode": 70,
+  "versionName": "7.13.0",
+  "apkUrl": "https://github.com/zapks-cloud/fb-playlist/releases/download/v7.13.0/fbplaylist-7.13.0.apk",
+  "sha256": "e73c9f21aa1c9e453822a43d61c0da49af90e31e21a61d8cb73054d66061f3fa",
+  "notes": "Free playback through the Facebook Lite front, on by default and switchable in Settings; falls back to normal data if that path fails."
 }
