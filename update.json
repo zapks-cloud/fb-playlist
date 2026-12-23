@@ -1,7 +1,7 @@
 {
-  "versionCode": 67,
-  "versionName": "7.11.0",
-  "apkUrl": "https://github.com/zapks-cloud/fb-playlist/releases/download/v7.11.0/fbplaylist-7.11.0.apk",
-  "sha256": "cdbf232ccb4108d46a27a035ddecbebdccd9a091d10a3889106cce8e652edfb9",
-  "notes": "YouTube removed; Facebook links read the page's own file fields and fall back to a direct MP4."
+  "versionCode": 68,
+  "versionName": "7.12.0",
+  "apkUrl": "https://github.com/zapks-cloud/fb-playlist/releases/download/v7.12.0/fbplaylist-7.12.0.apk",
+  "sha256": "d50395a9684450819e7011bd8cf1c2a33f7f2a24c409839a6c89e9fb3431bd47",
+  "notes": "Thumbnails beside each link; the player pages vertically (swipe up for the previous video, down for the next)."
 }
