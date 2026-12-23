@@ -100,6 +100,8 @@
     <string name="playlist_sheet_title">Parts</string>
     <string name="resume_from_fmt">Resume from %s</string>
     <string name="grp_playback">Playback</string>
+    <string name="zero_rate">Free playback (Facebook Lite)</string>
+    <string name="zero_rate_sub">The app presents itself to Facebook as the Lite app and plays from Lite\'s own video front, so the data counts inside the free Facebook offer. It can stop working if Facebook changes the method: turn it off to play normally.</string>
     <string name="grp_appearance">Appearance</string>
     <string name="grp_about">About</string>
     <string name="version_label">Version</string>

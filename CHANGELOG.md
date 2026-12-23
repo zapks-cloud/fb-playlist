@@ -4,6 +4,11 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 and versions follow [Semantic Versioning](https://semver.org/) (`MAJOR.MINOR.PATCH`; Android `versionCode` increases with every release).
 The detailed per-build notes of the early 3.x to 7.9 builds are in [docs/history](docs/history).
 
+## [7.13.0] - 2026-12-23
+### Added
+- Free playback (Facebook Lite), on by default and switchable in Settings: the page is asked for as the Facebook Lite app, which gets the public page instead of a login wall, and the video and audio files are played from the Lite video front (the same CDN host under its `z-m-` name), which the carrier counts inside the free Facebook offer.
+- If that path fails, the same video is fetched again and played over normal data, so a blocked or changed Lite path shows the video rather than an error. Turning the switch off does the same thing deliberately.
+
 ## [7.12.1] - 2026-12-23
 ### Fixed
 - The in-app update now shows a real progress window while it works: a bar, the percentage and the megabytes moved, updating about eight times a second, then "downloaded, preparing the install" while the verified file is handed to Android. It closes when the system's own install screen opens.

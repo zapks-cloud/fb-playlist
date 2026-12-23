@@ -100,6 +100,8 @@
     <string name="playlist_sheet_title">الأجزاء</string>
     <string name="resume_from_fmt">المتابعة من %s</string>
     <string name="grp_playback">التشغيل</string>
+    <string name="zero_rate">تشغيل مجاني عبر فيسبوك لايت</string>
+    <string name="zero_rate_sub">يقدّم التطبيق نفسه لفيسبوك كتطبيق لايت ويشغّل الفيديو من مضيف لايت نفسه، فتُحسب البيانات داخل عرض فيسبوك المجاني. قد يتوقف إذا غيّر فيسبوك الطريقة: أوقفه ليعمل التشغيل العادي.</string>
     <string name="grp_appearance">المظهر</string>
     <string name="grp_about">حول</string>
     <string name="version_label">الإصدار</string>

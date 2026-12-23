@@ -22,6 +22,12 @@ final class FbResolver {
     static final int LOGIN = 1, NONE = 2, NETWORK = 3;
     private static final int MAX_BYTES = 6 * 1024 * 1024;
     private static final String UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/151.0.0.0 Safari/537.36";
+    /** The Facebook Lite app identity: with it Facebook answers the public page instead of a login wall. */
+    static final String UA_LITE = "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/122.0.0.0 Mobile Safari/537.36"
+        + " [FBAN/FBLITE;FBAV/401.0.0.0.79;FBBV/123456789;FBDM/{density=2.75,width=1080,height=2340};FBLC/ar_AR;FBRV/0;FBCR/;FBMF/samsung;FBBD/samsung;"
+        + "FBPN/com.facebook.lite;FBDV/SM-A505F;FBSV/10;FBOP/1;FBCA/armeabi-v7a:armeabi;]";
+    /** Set from the user's setting: ask Facebook as the Lite app, and play from the Lite video front. */
+    static volatile boolean lite;
 
     static final class Failure extends Exception {
         final int kind;
@@ -29,7 +35,7 @@ final class FbResolver {
     }
 
     static final class Rendition {
-        final int w, h, bandwidth; final String codecs, url;
+        final int w, h, bandwidth; final String codecs; String url;
         long initEnd = -1, indexStart = -1, indexEnd = -1;   // byte ranges of the file's header and segment index (from the page)
         Rendition(int w, int h, int bandwidth, String codecs, String url) { this.w = w; this.h = h; this.bandwidth = bandwidth; this.codecs = codecs; this.url = url; }
         boolean hasRanges() { return initEnd > 0 && indexStart == initEnd + 1 && indexEnd > indexStart; }
@@ -44,6 +50,7 @@ final class FbResolver {
         long audioInitEnd = -1, audioIndexStart = -1, audioIndexEnd = -1;
         long durationMs = -1;
         String muxedHd, muxedSd;
+        boolean zeroRated;   // the media addresses carry the Lite video front
         /** True when a real adaptive (DASH) manifest can be built: duration, byte ranges for every video track and for the audio. */
         boolean dashOk() {
             if (durationMs <= 0 || audioUrl == null || !(audioInitEnd > 0 && audioIndexStart == audioInitEnd + 1 && audioIndexEnd > audioIndexStart)) return false;
@@ -52,6 +59,45 @@ final class FbResolver {
             return n > 0;
         }
         boolean usable() { return (!video.isEmpty() && audioUrl != null) || muxedHd != null || muxedSd != null; }
+    }
+
+    /**
+     * The zero-rated front the Facebook Lite app uses for video: the same CDN host under a "z-m-" name, which the
+     * carrier counts inside the free Facebook offer. Only the host changes; scheme, path and the signed query stay.
+     */
+    static String zeroRatedUrl(String u) {
+        try {
+            java.net.URI x = new java.net.URI(u);
+            String host = x.getHost();
+            if (host == null) return u;
+            String h = host.toLowerCase(Locale.ROOT);
+            if (!h.endsWith(".fbcdn.net")) return u;
+            String nh = h.startsWith("z-m-") ? h : "z-m-" + h;
+            if (nh.equals(h)) return u;
+            return new java.net.URI(x.getScheme(), x.getUserInfo(), nh, x.getPort(), x.getPath(), x.getQuery(), x.getFragment()).toString();
+        } catch (Exception e) { return u; }
+    }
+
+    /** The same address with the Lite front removed, so playback can fall back to normal data. */
+    static String plainUrl(String u) {
+        try {
+            java.net.URI x = new java.net.URI(u);
+            String host = x.getHost();
+            if (host == null) return u;
+            String h = host.toLowerCase(Locale.ROOT);
+            if (!h.startsWith("z-m-")) return u;
+            return new java.net.URI(x.getScheme(), x.getUserInfo(), h.substring(4), x.getPort(), x.getPath(), x.getQuery(), x.getFragment()).toString();
+        } catch (Exception e) { return u; }
+    }
+
+    /** Puts every media address of a result on the Lite front, or takes it off again. Safe to call twice. */
+    static void applyZeroRate(Result r, boolean on) {
+        if (r == null) return;
+        for (Rendition q : r.video) q.url = on ? zeroRatedUrl(q.url) : plainUrl(q.url);
+        if (r.audioUrl != null) r.audioUrl = on ? zeroRatedUrl(r.audioUrl) : plainUrl(r.audioUrl);
+        if (r.muxedHd != null) r.muxedHd = on ? zeroRatedUrl(r.muxedHd) : plainUrl(r.muxedHd);
+        if (r.muxedSd != null) r.muxedSd = on ? zeroRatedUrl(r.muxedSd) : plainUrl(r.muxedSd);
+        r.zeroRated = on;
     }
 
     /** https and a Facebook CDN or Facebook host only, no user info. */
@@ -155,7 +201,7 @@ final class FbResolver {
                 HttpURLConnection c = (HttpURLConnection) u.openConnection();
                 c.setInstanceFollowRedirects(false);
                 c.setConnectTimeout(15000); c.setReadTimeout(20000);
-                c.setRequestProperty("User-Agent", UA);
+                c.setRequestProperty("User-Agent", lite ? UA_LITE : UA);
                 c.setRequestProperty("Accept", "text/html,application/xhtml+xml");
                 c.setRequestProperty("Accept-Language", "en-US,en;q=0.8");
                 c.setRequestProperty("Accept-Encoding", "gzip");

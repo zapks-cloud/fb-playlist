@@ -613,7 +613,7 @@ public class MainActivity extends android.app.Activity {
         if (store.items.isEmpty()) { showEmpty(); return; }
         if (i < 0 || i >= store.items.size()) return;
         cancelNextCountdown();
-        idx = i; lastPos = resumeAt; pendingResume = 0;
+        idx = i; lastPos = resumeAt; pendingResume = 0; zeroFallback = false;
         saveProgress();
         token++; started = false; playing = false; currentError = null; pageMode = false; pageStyled = true;
         updateSeekEnabled();
@@ -729,6 +729,10 @@ public class MainActivity extends android.app.Activity {
 
     int savedQuality() { return prefs.getInt("q_height", 0); }   // 0 = Auto (adaptive)
 
+    /** Free playback: the app asks Facebook as the Lite app and plays from the Lite video front, which the carrier counts inside the free offer. */
+    boolean zeroRateOn() { return prefs.getBoolean("zero_rate", true); }
+    boolean zeroFallback;   // this attempt already stepped back to normal data
+
     /** Finds the video files on the phone (one user-initiated page request per part) and plays them with Media3. */
     void play(String canonicalUrl, double resumeAt, final int my) {
         if (my != token) return;
@@ -748,10 +752,12 @@ public class MainActivity extends android.app.Activity {
     void resolveNative(final int my, final double resumeAt) {
         showLoadingText(getString(R.string.resolving));
         final String url = nUrl;
+        final boolean lite = zeroRateOn() && !zeroFallback;
         new Thread(() -> {
             try {
-                String id = FbResolver.idOf(url);
+                FbResolver.lite = lite;
                 FbResolver.Result r = FbResolver.load(url);
+                FbResolver.applyZeroRate(r, lite);   // the media goes through the Lite video front when the setting is on
                 h.post(() -> { if (my == token) startNative(r, resumeAt, my, null); });
             } catch (FbResolver.Failure f) {
                 final String dm = f.getMessage(); h.post(() -> { if (my == token) nativeFail(f.kind, dm); });
@@ -779,7 +785,7 @@ public class MainActivity extends android.app.Activity {
 
     DefaultHttpDataSource.Factory httpFactory() {
         return new DefaultHttpDataSource.Factory()
-            .setUserAgent("Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/151.0 Mobile Safari/537.36")
+            .setUserAgent(FbResolver.lite ? FbResolver.UA_LITE : "Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/151.0 Mobile Safari/537.36")
             .setDefaultRequestProperties(java.util.Collections.singletonMap("Referer", "https://www.facebook.com/"))   // the CDN serves these signed links to the Facebook page that lists them
             .setAllowCrossProtocolRedirects(false);
     }
@@ -867,6 +873,9 @@ public class MainActivity extends android.app.Activity {
                 if (nCur < 2 && effectiveMode(r, nCur + 1) > nCur) { nMode = nCur + 1; startNative(r, pos, my, null); }
                 else if (FbResolver.canFallBackToSd(r, nCur, nSdTried)) { nSdTried = true; nMode = 2; startNative(r, pos, my, null); }   // HD file failed (for example a codec this phone lacks): the SD file
                 else if (!nRefetched) { nRefetched = true; nMode = 0; releasePlayerKeepSurface(); resolveNative(my, pos); }
+                else if (zeroRateOn() && !zeroFallback) {   // the free path failed: play the same video over normal data instead of showing an error
+                    zeroFallback = true; nRefetched = false; nMode = 0; releasePlayerKeepSurface(); resolveNative(my, pos);
+                }
                 else { releasePlayer(); web.setVisibility(View.VISIBLE); showError(getString(R.string.err_load) + "\n[" + modeName(nCur) + ": " + e.getErrorCodeName() + "]", ERR_NET); }
             }
         };
@@ -2296,6 +2305,8 @@ public class MainActivity extends android.app.Activity {
         body.addView(settingsCard(switchRow(getString(R.string.auto_next), getString(R.string.auto_next_sub), autoNextOn(), on -> prefs.edit().putBoolean("auto_next", on).apply())));
         body.addView(spacer(8));
         body.addView(settingsCard(switchRow(getString(R.string.resume_pref), getString(R.string.resume_pref_sub), resumeOn(), on -> prefs.edit().putBoolean("resume", on).apply())));
+        body.addView(spacer(8));
+        body.addView(settingsCard(switchRow(getString(R.string.zero_rate), getString(R.string.zero_rate_sub), zeroRateOn(), on -> { prefs.edit().putBoolean("zero_rate", on).apply(); FbResolver.lite = on; })));
         body.addView(spacer(8));
         final TextView repVal = tv(repeatLabel(repeat), 14, pal(R.attr.pSec), R.font.tajawal_regular);
         final View repRow = settingsRow(getString(R.string.repeat_mode), getString(R.string.repeat_mode_sub), null, repVal, v -> {
