@@ -1,7 +1,7 @@
 {
-  "versionCode": 68,
-  "versionName": "7.12.0",
-  "apkUrl": "https://github.com/zapks-cloud/fb-playlist/releases/download/v7.12.0/fbplaylist-7.12.0.apk",
-  "sha256": "98927bec4a821f7164c6bc97331a4b5c1c54efc9f4cb115a5063f866cc4aa3cf",
-  "notes": "Thumbnails beside each link; the player pages vertically (swipe up for the previous video, down for the next)."
+  "versionCode": 69,
+  "versionName": "7.12.1",
+  "apkUrl": "https://github.com/zapks-cloud/fb-playlist/releases/download/v7.12.1/fbplaylist-7.12.1.apk",
+  "sha256": "96882c0ca55269ca31973c649171dd42010224e1debfe0e69c76f723a1eac546",
+  "notes": "The update now shows a progress window with the percentage and the megabytes moved, then preparing the install."
 }
