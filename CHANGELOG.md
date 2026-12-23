@@ -4,6 +4,11 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 and versions follow [Semantic Versioning](https://semver.org/) (`MAJOR.MINOR.PATCH`; Android `versionCode` increases with every release).
 The detailed per-build notes of the early 3.x to 7.9 builds are in [docs/history](docs/history).
 
+## [7.12.1] - 2026-12-23
+### Fixed
+- The in-app update now shows a real progress window while it works: a bar, the percentage and the megabytes moved, updating about eight times a second, then "downloaded, preparing the install" while the verified file is handed to Android. It closes when the system's own install screen opens.
+- Before this, the download only wrote a percentage into a line of text on the update page, and on a fast connection the page was gone before that line changed, so the update looked like it did nothing until Google's panel appeared.
+
 ## [7.12.0] - 2026-12-23
 ### Added
 - Every video now shows its own picture: a small rounded thumbnail at the start of each row in a list, on the shared-video card and on the continue-watching card on Home, so a link can be recognised without opening it.

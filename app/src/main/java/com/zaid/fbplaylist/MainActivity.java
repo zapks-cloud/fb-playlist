@@ -2486,6 +2486,7 @@ public class MainActivity extends android.app.Activity {
             }
             busy[0] = true; gate.run();
             status.setText(getString(R.string.upd_downloading_fmt, 0));
+            final UpdProgress up = showUpdateProgress();   // the window the user watches while the file comes down
             new Thread(() -> {
                 String msg = null;
                 java.io.File f = updateFile;
@@ -2494,14 +2495,22 @@ public class MainActivity extends android.app.Activity {
                     final long[] last = {0};
                     boolean ok = Updater.downloader.run(r, f, (done, total) -> {
                         long now = android.os.SystemClock.uptimeMillis();
-                        if (total > 0 && now - last[0] > 400) { last[0] = now; final int pc = (int) (done * 100 / total); h.post(() -> { if (active.get() && !isDestroyed() && !isFinishing()) status.setText(getString(R.string.upd_downloading_fmt, pc)); }); }
+                        final boolean end = total > 0 && done >= total;
+                        if (!end && now - last[0] < 120) return;   // about eight updates a second, and always the last one
+                        last[0] = now;
+                        final int pc = total > 0 ? (int) Math.min(100, done * 100 / total) : 0;
+                        h.post(() -> {
+                            up.setProgress(pc, done, total);
+                            if (active.get() && !isDestroyed() && !isFinishing()) status.setText(getString(R.string.upd_downloading_fmt, pc));
+                        });
                     });
                     if (!active.get() || isDestroyed() || isFinishing()) { f.delete(); return; }
                     if (!ok) msg = getString(R.string.upd_failed_hash);
                     else if (Updater.verifier.check(this, f, r) != null) msg = getString(R.string.upd_failed_verify);
                     else {
                         h.post(() -> {
-                            if (!active.get() || isDestroyed() || isFinishing()) { f.delete(); return; }
+                            if (!active.get() || isDestroyed() || isFinishing()) { f.delete(); up.dismiss(); return; }
+                            up.setInstalling();   // the verified file is being handed to Android's installer now
                             String result = getString(R.string.upd_confirm_note);
                             final long[] got = {0};
                             Updater.statusListener = in -> h.post(() -> {
@@ -2511,6 +2520,7 @@ public class MainActivity extends android.app.Activity {
                                 if (st == android.content.pm.PackageInstaller.STATUS_PENDING_USER_ACTION) {
                                     Intent c = in.getParcelableExtra(Intent.EXTRA_INTENT);
                                     if (c == null) { status.setText(getString(R.string.upd_install_failed) + "\n[no prompt intent]"); return; }
+                                    up.dismiss();   // the system's own install screen is in front from here on
                                     try { startActivity(c); status.setText(getString(R.string.upd_confirm_note)); }
                                     catch (Exception e) { status.setText(getString(R.string.upd_install_failed) + "\n[prompt: " + e.getClass().getSimpleName() + "]"); }
                                 } else if (st != android.content.pm.PackageInstaller.STATUS_SUCCESS) {
@@ -2528,13 +2538,63 @@ public class MainActivity extends android.app.Activity {
                 } catch (Exception e) { msg = getString(R.string.upd_failed_net); }
                 f.delete();   // the installer has its own copy; a refused or failed file is never kept
                 final String m = msg;
-                h.post(() -> { if (!active.get() || isDestroyed() || isFinishing()) return; busy[0] = false; gate.run(); status.setText(m == null ? getString(R.string.upd_confirm_note) : m); });
+                h.post(() -> { if (!active.get() || isDestroyed() || isFinishing()) { up.dismiss(); return; } busy[0] = false; gate.run(); if (m != null) up.dismiss(); status.setText(m == null ? getString(R.string.upd_confirm_note) : m); });
             }, "upd-download").start();
         });
         d.show();
         Window w = d.getWindow();
         if (w != null) w.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
         if (autoCheck) check.performClick();
+    }
+
+    /**
+     * The update download as a small window in the middle of the screen: a bar, the percentage and the bytes moved,
+     * then an indeterminate bar while the verified file is handed to Android's installer. Closed when the system's own
+     * install screen comes up, so the user is never left staring at a page that says nothing.
+     */
+    final class UpdProgress {
+        Dialog d; android.widget.ProgressBar bar; TextView text;
+        void setProgress(int pc, long done, long total) {
+            if (d == null || !d.isShowing()) return;
+            bar.setIndeterminate(false);
+            bar.setProgress(pc);
+            text.setText(total > 0 ? getString(R.string.upd_dl_progress_fmt, pc, mb(done), mb(total)) : getString(R.string.upd_dl_progress_unknown_fmt, mb(done)));
+        }
+        void setInstalling() {
+            if (d == null || !d.isShowing()) return;
+            bar.setIndeterminate(true);
+            text.setText(R.string.upd_dl_installing);
+        }
+        void dismiss() { try { if (d != null && d.isShowing()) d.dismiss(); } catch (Exception ignored) { } }
+    }
+
+    /** Bytes as megabytes with one decimal, for the progress window. */
+    String mb(long b) { return String.format(java.util.Locale.US, "%.1f", Math.max(0, b) / 1048576.0); }
+
+    UpdProgress showUpdateProgress() {
+        UpdProgress p = new UpdProgress();
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(dp(22), dp(20), dp(22), dp(20));
+        box.setBackground(rr(pal(R.attr.pSurface), 20));
+        box.addView(tv(getString(R.string.upd_dl_title), 17, pal(R.attr.pText), R.font.tajawal_bold), lp(-1, -2, 0, 0, 0, 14));
+        p.bar = new android.widget.ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
+        p.bar.setMax(100); p.bar.setProgress(0);
+        box.addView(p.bar, lp(-1, dp(8), 0, 0, 0, 10));
+        p.text = tv("", 13, pal(R.attr.pSec), R.font.tajawal_regular);
+        box.addView(p.text, lp(-1, -2, 0, 0, 0, 0));
+        Dialog d = new Dialog(this, dark ? R.style.AppDark : R.style.AppLight);
+        d.requestWindowFeature(Window.FEATURE_NO_TITLE);
+        d.setContentView(box);
+        d.setCancelable(false);
+        p.d = d;
+        d.show();
+        Window w = d.getWindow();
+        if (w != null) {
+            w.setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(0x00000000));
+            w.setLayout(Math.min(dp(320), getResources().getDisplayMetrics().widthPixels - dp(48)), ViewGroup.LayoutParams.WRAP_CONTENT);
+        }
+        return p;
     }
 
     View spacer(int hDp) { View v = new View(this); v.setLayoutParams(new LinearLayout.LayoutParams(-1, dp(hDp))); return v; }

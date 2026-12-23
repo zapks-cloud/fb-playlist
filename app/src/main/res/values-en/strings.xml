@@ -199,6 +199,10 @@
     <string name="upd_failed_hash">The downloaded file does not match the update fingerprint, so it was not installed.</string>
     <string name="upd_failed_verify">The file was rejected: it is not an update signed with the same key as this app.</string>
     <string name="upd_need_permission">Android needs your permission once to install updates from this app. Turn the option on, come back and tap Download and install again.</string>
+    <string name="upd_dl_title">Downloading the update</string>
+    <string name="upd_dl_progress_fmt">%1$d%%  ·  %2$s of %3$s MB</string>
+    <string name="upd_dl_progress_unknown_fmt">%1$s MB</string>
+    <string name="upd_dl_installing">Downloaded, preparing the install…</string>
     <string name="upd_confirm_note">Android will show its own install confirmation. The app cannot skip it.</string>
     <string name="upd_install_failed">The update could not be installed.</string>
     <string name="upd_auto_title">Update available</string>

@@ -199,6 +199,10 @@
     <string name="upd_failed_hash">الملف المنزَّل لا يطابق بصمة التحديث، فلم يُثبَّت.</string>
     <string name="upd_failed_verify">رُفض الملف لأنه ليس تحديثًا موقّعًا بنفس مفتاح التطبيق.</string>
     <string name="upd_need_permission">يحتاج أندرويد إذنك مرة واحدة لتثبيت التحديثات من هذا التطبيق. فعّل الخيار ثم ارجع واضغط تنزيل وتثبيت من جديد.</string>
+    <string name="upd_dl_title">جارٍ تنزيل التحديث</string>
+    <string name="upd_dl_progress_fmt">%1$d%%  ·  %2$s من %3$s م.ب</string>
+    <string name="upd_dl_progress_unknown_fmt">%1$s م.ب</string>
+    <string name="upd_dl_installing">تم التنزيل، جارٍ تجهيز التثبيت…</string>
     <string name="upd_confirm_note">سيعرض أندرويد شاشة تأكيد التثبيت، ولا يمكن للتطبيق تجاوزها.</string>
     <string name="upd_install_failed">تعذّر تثبيت التحديث.</string>
     <string name="upd_auto_title">يتوفر تحديث جديد</string>
