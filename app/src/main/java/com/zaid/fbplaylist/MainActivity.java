@@ -302,6 +302,12 @@ public class MainActivity extends android.app.Activity {
         cnt.setVisibility(info.isEmpty() ? View.GONE : View.VISIBLE);
         cnt.setText(info);
         findViewById(R.id.shared_delete).setOnClickListener(v -> confirmDeleteShared(e.url));
+        android.widget.ImageView sth = findViewById(R.id.shared_thumb);
+        sth.setClipToOutline(true);
+        String sk = PlaylistStore.keyOf(e.url);
+        sth.setTag(sk);
+        Thumbs.show(this, sth, sk);
+        Thumbs.ensure(this, prefs, e.url, sk, sth);
         card.setContentDescription(getString(R.string.shared_last) + ", " + e.title + (e.failed ? ", " + getString(R.string.shared_failed) : "") + ", " + getString(R.string.play));
         card.setOnClickListener(v -> playStandalone(e.url));
         // every other saved share: one tappable row each, so every saved link can be played (never added to a list)
@@ -477,6 +483,7 @@ public class MainActivity extends android.app.Activity {
         findViewById(R.id.btn_home).setOnClickListener(v -> showHome());
         findViewById(R.id.btn_fbview).setOnClickListener(v -> { poke(); pageStyle(!pageStyled); });
         // One tap shows or hides the controls (as before). In the native player a double tap seeks 10 s: left half back, right half forward.
+        if (pgSlop < 0) pgSlop = android.view.ViewConfiguration.get(this).getScaledTouchSlop();
         final android.view.GestureDetector gd = new android.view.GestureDetector(this, new android.view.GestureDetector.SimpleOnGestureListener() {
             @Override public boolean onDown(android.view.MotionEvent e) { return true; }
             @Override public boolean onSingleTapUp(android.view.MotionEvent e) { tapOverlay(); return true; }
@@ -487,7 +494,62 @@ public class MainActivity extends android.app.Activity {
                 return true;
             }
         });
-        overlay.setOnTouchListener((v, e) -> { boolean r = gd.onTouchEvent(e); if (e.getAction() == android.view.MotionEvent.ACTION_UP) v.performClick(); return r; });
+        overlay.setOnTouchListener((v, e) -> {
+            switch (e.getActionMasked()) {
+                case android.view.MotionEvent.ACTION_DOWN:
+                    pgStartX = e.getX(); pgStartY = e.getY(); pgDy = 0; pgVertical = false;
+                    return gd.onTouchEvent(e);
+                case android.view.MotionEvent.ACTION_MOVE: {
+                    float dx = e.getX() - pgStartX, dy = e.getY() - pgStartY;
+                    if (!pgVertical && Math.abs(dy) > pgSlop && Math.abs(dy) > Math.abs(dx)) {
+                        pgVertical = true;                       // mostly vertical: this is the feed, not a tap or a double-tap seek
+                        android.view.MotionEvent cancel = android.view.MotionEvent.obtain(e);
+                        cancel.setAction(android.view.MotionEvent.ACTION_CANCEL);
+                        gd.onTouchEvent(cancel); cancel.recycle();
+                    }
+                    if (pgVertical) {
+                        pgDy = dy;
+                        videoBox.setTranslationY(dy * 0.7f);     // the video follows the finger, with a little resistance
+                        return true;
+                    }
+                    return gd.onTouchEvent(e);
+                }
+                case android.view.MotionEvent.ACTION_UP:
+                case android.view.MotionEvent.ACTION_CANCEL:
+                    if (pgVertical) { settlePage(e.getActionMasked() == android.view.MotionEvent.ACTION_CANCEL); return true; }
+                    boolean r = gd.onTouchEvent(e);
+                    if (e.getActionMasked() == android.view.MotionEvent.ACTION_UP) v.performClick();
+                    return r;
+                default:
+                    return gd.onTouchEvent(e);
+            }
+        });
+    }
+
+    // ---------- vertical feed (Instagram-style): drag up for the previous video, drag down for the next ----------
+
+    float pgStartX, pgStartY, pgDy; boolean pgVertical;
+    int pgSlop = -1;
+
+    /** True when the playlist has a video in that direction. A single shared video has no neighbours, so it never pages. */
+    boolean pageHas(int dir) {
+        if (store.single || store.items.isEmpty()) return false;
+        int t = idx + dir;
+        return t >= 0 && t < store.items.size();
+    }
+
+    /** Lets the dragged video settle: past the threshold it slides out and the neighbour loads, otherwise it returns into place. */
+    void settlePage(boolean cancelled) {
+        final int h = videoBox.getHeight() > 0 ? videoBox.getHeight() : rootView.getHeight();
+        final int dir = pgDy < 0 ? -1 : 1;                        // finger up = previous, finger down = next, exactly as asked
+        final boolean move = !cancelled && Math.abs(pgDy) > Math.max(dp(90), h * 0.16f) && pageHas(dir);
+        pgVertical = false;
+        videoBox.animate().translationY(move ? (dir < 0 ? -h : h) : 0).setDuration(move ? 150 : 140).withEndAction(() -> {
+            videoBox.setTranslationY(0);
+            if (!move) return;
+            if (dir < 0) go(idx - 1 < 0 ? (repeat == REPEAT_LIST ? store.items.size() - 1 : 0) : idx - 1, 0);   // same as the previous button
+            else goNext(true);                                                                                  // same as the next button
+        }).start();
     }
 
     void tapOverlay() {
@@ -571,6 +633,7 @@ public class MainActivity extends android.app.Activity {
         overlay.setVisibility(View.GONE);   // pass-through until playback really starts
         loadingView.setVisibility(View.VISIBLE);
         PlaylistStore.Item it = store.items.get(idx);
+        Thumbs.ensure(this, prefs, it.url, PlaylistStore.keyOf(it.url), null);   // a missing picture is fetched again when the video is played
         shownForStart = false;
         startLoadingUi(my);
         updateInfo();
@@ -1701,6 +1764,12 @@ public class MainActivity extends android.app.Activity {
             if (idx < 0 || idx >= store.items.size()) idx = 0;
             ((TextView) findViewById(R.id.home_card_title)).setText(store.items.get(idx).title);
             fillResumeCard();
+            android.widget.ImageView hth = findViewById(R.id.home_thumb);
+            hth.setClipToOutline(true);
+            String hk = PlaylistStore.keyOf(store.items.get(idx).url);
+            hth.setTag(hk);
+            Thumbs.show(this, hth, hk);
+            Thumbs.ensure(this, prefs, store.items.get(idx).url, hk, hth);
         }
     }
 
@@ -1796,7 +1865,12 @@ public class MainActivity extends android.app.Activity {
             final int pos = i;
             final PlaylistStore.Item it = its.get(i);
             View more = iconBtn(R.drawable.ic_more, getString(R.string.link_actions), v -> linkActions(body, d, l, pos, it));
-            body.addView(rows().linkRow((i + 1) + ". " + it.title, Rows.shortUrl(it.url), isCur && i == idx, more, v -> linkActions(body, d, l, pos, it)));
+            android.widget.ImageView thumb = rows().thumbView();
+            body.addView(rows().linkRow((i + 1) + ". " + it.title, Rows.shortUrl(it.url), isCur && i == idx, more, thumb, v -> linkActions(body, d, l, pos, it)));
+            String tk = PlaylistStore.keyOf(it.url);
+            thumb.setTag(tk);
+            Thumbs.show(this, thumb, tk);                                  // the saved picture, when there is one
+            Thumbs.ensure(this, prefs, it.url, tk, thumb);                  // otherwise fetch it without holding up the list
         }
     }
 

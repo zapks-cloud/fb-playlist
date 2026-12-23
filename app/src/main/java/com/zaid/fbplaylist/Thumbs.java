@@ -1,0 +1,148 @@
+package com.zaid.fbplaylist;
+
+import android.content.Context;
+import android.content.SharedPreferences;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
+import android.os.Handler;
+import android.os.Looper;
+import android.widget.ImageView;
+
+import java.io.ByteArrayOutputStream;
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.InputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.util.Collections;
+import java.util.HashSet;
+import java.util.Set;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
+/**
+ * One small picture per video, read from the same public page the player already reads and kept as a file on the phone.
+ * The file name is the video's stable key, so nothing is written into the playlist data and a missing picture is simply
+ * fetched again. Every failure is silent: the row keeps its placeholder, and a failed attempt is not retried for hours.
+ */
+final class Thumbs {
+    private Thumbs() { }
+
+    private static final Pattern OG = Pattern.compile("<meta[^>]+property=\"og:image\"[^>]+content=\"([^\"]+)\"", Pattern.CASE_INSENSITIVE);
+    private static final Pattern OG_ALT = Pattern.compile("<meta[^>]+content=\"([^\"]+)\"[^>]+property=\"og:image\"", Pattern.CASE_INSENSITIVE);
+    private static final String UA = "Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/151.0 Mobile Safari/537.36";
+    private static final int MAX_BYTES = 3 * 1024 * 1024;
+    private static final long RETRY_AFTER_MS = 6 * 3600_000L;
+
+    private static final Set<String> inFlight = Collections.synchronizedSet(new HashSet<String>());
+    private static Handler main;   // created on first use, so the parsing helpers work without an Android runtime
+    private static Handler main() { if (main == null) main = new Handler(Looper.getMainLooper()); return main; }
+
+    static String safe(String key) { return key == null || key.isEmpty() ? "x" : key.replaceAll("[^A-Za-z0-9_-]", "_"); }
+
+    /** The saved picture for one video key (the file itself is the record that it was fetched). */
+    static File fileFor(Context c, String key) {
+        File d = new File(c.getFilesDir(), "thumbs");
+        if (!d.exists()) d.mkdirs();
+        return new File(d, safe(key) + ".jpg");
+    }
+
+    /** Decodes a saved picture near the size a row shows it, or null when there is none. */
+    static Bitmap read(File f, int w, int h) {
+        if (f == null || !f.isFile() || f.length() == 0) return null;
+        try {
+            BitmapFactory.Options o = new BitmapFactory.Options();
+            o.inJustDecodeBounds = true;
+            BitmapFactory.decodeFile(f.getPath(), o);
+            if (o.outWidth <= 0 || o.outHeight <= 0) return null;
+            int s = 1;
+            while (o.outWidth / (s * 2) >= w && o.outHeight / (s * 2) >= h) s *= 2;
+            o.inJustDecodeBounds = false; o.inSampleSize = s;
+            return BitmapFactory.decodeFile(f.getPath(), o);
+        } catch (Throwable t) { return null; }
+    }
+
+    /** Puts the saved picture in a row image, or leaves the placeholder when there is none yet. */
+    static void show(Context c, ImageView v, String key) {
+        if (v == null) return;
+        Bitmap b = read(fileFor(c, key), 160, 96);
+        if (b != null) v.setImageBitmap(b);
+    }
+
+    /** Fetches a missing picture in the background and hands it to the row that asked for it. Never blocks a list. */
+    static void ensure(final Context c, final SharedPreferences prefs, final String pageUrl, final String key, final ImageView v) {
+        if (key == null || pageUrl == null) return;
+        final File f = fileFor(c, key);
+        if (f.isFile() && f.length() > 0) { show(c, v, key); return; }
+        if (prefs != null && System.currentTimeMillis() - prefs.getLong("thumb_try_" + safe(key), 0) < RETRY_AFTER_MS) return;
+        if (!inFlight.add(key)) return;
+        final Context app = c.getApplicationContext();
+        new Thread(() -> {
+            boolean ok = false;
+            try { ok = fetch(app, pageUrl, key); } catch (Throwable ignored) { }
+            inFlight.remove(key);
+            if (!ok) { if (prefs != null) prefs.edit().putLong("thumb_try_" + safe(key), System.currentTimeMillis()).apply(); return; }
+            if (v == null) return;
+            main().post(() -> { if (key.equals(String.valueOf(v.getTag()))) show(c, v, key); });
+        }, "thumb").start();
+    }
+
+    /** Reads the page once, takes its picture address, downloads the picture and saves it under the key. */
+    static boolean fetch(Context c, String pageUrl, String key) {
+        String canonical = PlaylistStore.canonical(pageUrl);
+        String page = canonical != null ? canonical : pageUrl;
+        String html;
+        try { html = FbResolver.fetch(FbResolver.fetchUrlFor(page)); } catch (FbResolver.Failure f) { return false; } catch (Throwable t) { return false; }
+        String u = thumbUrl(html);
+        if (u == null) return false;
+        byte[] b = download(u);
+        if (b == null || b.length == 0) return false;
+        File f = fileFor(c, key);
+        File tmp = new File(f.getPath() + ".part");
+        try (FileOutputStream o = new FileOutputStream(tmp)) { o.write(b); } catch (Throwable t) { return false; }
+        return tmp.renameTo(f) || f.isFile();
+    }
+
+    /** The page's own picture address: the og:image tag first, then the thumbnail objects the page data carries. */
+    static String thumbUrl(String html) {
+        if (html == null) return null;
+        Matcher m = OG.matcher(html);
+        if (m.find()) { String u = unesc(m.group(1)); if (FbResolver.validMedia(u)) return u; }
+        m = OG_ALT.matcher(html);
+        if (m.find()) { String u = unesc(m.group(1)); if (FbResolver.validMedia(u)) return u; }
+        int i = html.indexOf("preferred_thumbnail");
+        if (i < 0) i = html.indexOf("\"thumbnailImage\"");
+        if (i < 0) i = html.indexOf("\"thumbnail\"");
+        if (i < 0) return null;
+        int j = html.indexOf("\"uri\":\"", i);
+        if (j < 0 || j - i > 4000) return null;
+        int e = html.indexOf('"', j + 7);
+        if (e <= j) return null;
+        String u = unesc(html.substring(j + 7, e));
+        return FbResolver.validMedia(u) ? u : null;
+    }
+
+    private static String unesc(String s) { return s.replace("\\/", "/").replace("&amp;", "&"); }
+
+    /** One https picture on Facebook's CDN, up to a few megabytes. */
+    private static byte[] download(String u) {
+        HttpURLConnection c = null;
+        try {
+            URL url = new URL(u);
+            if (!"https".equals(url.getProtocol())) return null;
+            c = (HttpURLConnection) url.openConnection();
+            c.setConnectTimeout(12000); c.setReadTimeout(15000);
+            c.setInstanceFollowRedirects(true);
+            c.setRequestProperty("User-Agent", UA);
+            c.setRequestProperty("Referer", "https://www.facebook.com/");
+            if (c.getResponseCode() != 200) return null;
+            String ct = c.getContentType();
+            if (ct != null && !ct.toLowerCase(java.util.Locale.ROOT).startsWith("image/")) return null;
+            try (InputStream in = c.getInputStream(); ByteArrayOutputStream o = new ByteArrayOutputStream()) {
+                byte[] b = new byte[16384]; int n;
+                while ((n = in.read(b)) > 0) { o.write(b, 0, n); if (o.size() > MAX_BYTES) return null; }
+                return o.toByteArray();
+            }
+        } catch (Throwable t) { return null; } finally { if (c != null) c.disconnect(); }
+    }
+}

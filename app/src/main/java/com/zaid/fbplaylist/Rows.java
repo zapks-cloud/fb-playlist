@@ -146,13 +146,29 @@ final class Rows {
         return wrap;
     }
 
-    /** One link in the manage-links page: title, short address, trailing options button, thin divider. Text only. */
+    /** A row picture: rounded corners, filled edge to edge, placeholder background until a picture is there. */
+    ImageView thumbView() {
+        ImageView v = new ImageView(c);
+        v.setBackgroundResource(R.drawable.bg_thumb);
+        v.setClipToOutline(true);
+        v.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        v.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        return v;
+    }
+
+    /** One link in the manage-links page: title, short address, trailing options button, thin divider. */
     View linkRow(CharSequence title, CharSequence sub, boolean cur, View trailing, View.OnClickListener l) {
+        return linkRow(title, sub, cur, trailing, null, l);
+    }
+
+    /** Same row with the video's picture at its start (null keeps the row text only). */
+    View linkRow(CharSequence title, CharSequence sub, boolean cur, View trailing, ImageView thumb, View.OnClickListener l) {
         LinearLayout wrap = new LinearLayout(c); wrap.setOrientation(LinearLayout.VERTICAL);
         LinearLayout row = new LinearLayout(c);
         row.setGravity(Gravity.CENTER_VERTICAL);
         row.setMinimumHeight(dp(60));
         row.setPadding(dp(8), dp(8), dp(0), dp(8));
+        if (thumb != null) row.addView(thumb, lp(dp(80), dp(48), 0, 0, 12, 0));
         LinearLayout meta = new LinearLayout(c); meta.setOrientation(LinearLayout.VERTICAL);
         TextView n = tv(title, 16, cur ? pal(R.attr.pAcc) : pal(R.attr.pText), R.font.tajawal_medium); n.setMaxLines(1); n.setEllipsize(TextUtils.TruncateAt.END);
         meta.addView(n);

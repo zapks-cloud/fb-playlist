@@ -4,6 +4,12 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 and versions follow [Semantic Versioning](https://semver.org/) (`MAJOR.MINOR.PATCH`; Android `versionCode` increases with every release).
 The detailed per-build notes of the early 3.x to 7.9 builds are in [docs/history](docs/history).
 
+## [7.12.0] - 2026-12-23
+### Added
+- Every video now shows its own picture: a small rounded thumbnail at the start of each row in a list, on the shared-video card and on the continue-watching card on Home, so a link can be recognised without opening it.
+- The picture is read from the same public page the player reads (its `og:image`, then the thumbnail data the page carries), saved once on the phone under the video's own key and reused, so it is not downloaded again on every screen.
+- Rows paint immediately with a neutral placeholder and fill in when the picture arrives; the list never waits, never reorders and never shows an error. A video whose picture cannot be read keeps the placeholder and is tried again after six hours, and again whenever the video is played.
+
 ## [7.11.0] - 2026-12-23
 ### Changed
 - YouTube is gone from the app: the embedded player, the optional YouTube sign-in, the phone-side YouTube extractor and every screen, setting, string and asset that existed only for it. The app plays Facebook videos only.
