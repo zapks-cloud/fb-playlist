@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Six colour schemes from his mockups. Each scheme is a full theme so every screen, sheet and the player pick it up. -->
+    <style name="SchemeBlue" parent="AppDark">
+        <item name="pAcc">#2E9BFF</item>
+        <item name="pAccDeep">#1E5BFF</item>
+        <item name="pOnAcc">#04111F</item>
+        <item name="pGlow">#2E9BFF</item>
+    </style>
+    <style name="SchemeBlueLight" parent="AppLight">
+        <item name="pAcc">#0B5CBF</item>
+        <item name="pAccDeep">#0B6BE0</item>
+        <item name="pOnAcc">#FFFFFF</item>
+        <item name="pGlow">#0B5CBF</item>
+    </style>
+    <style name="SchemePurple" parent="AppDark">
+        <item name="pAcc">#8B5CF6</item>
+        <item name="pAccDeep">#6D28D9</item>
+        <item name="pOnAcc">#0B0618</item>
+        <item name="pGlow">#8B5CF6</item>
+    </style>
+    <style name="SchemePurpleLight" parent="AppLight">
+        <item name="pAcc">#6D28D9</item>
+        <item name="pAccDeep">#5B21B6</item>
+        <item name="pOnAcc">#FFFFFF</item>
+        <item name="pGlow">#6D28D9</item>
+    </style>
+    <style name="SchemeGreen" parent="AppDark">
+        <item name="pAcc">#22C55E</item>
+        <item name="pAccDeep">#15803D</item>
+        <item name="pOnAcc">#04120A</item>
+        <item name="pGlow">#22C55E</item>
+    </style>
+    <style name="SchemeGreenLight" parent="AppLight">
+        <item name="pAcc">#15803D</item>
+        <item name="pAccDeep">#166534</item>
+        <item name="pOnAcc">#FFFFFF</item>
+        <item name="pGlow">#15803D</item>
+    </style>
+    <style name="SchemeRed" parent="AppDark">
+        <item name="pAcc">#EF4444</item>
+        <item name="pAccDeep">#B91C1C</item>
+        <item name="pOnAcc">#180505</item>
+        <item name="pGlow">#EF4444</item>
+    </style>
+    <style name="SchemeRedLight" parent="AppLight">
+        <item name="pAcc">#B91C1C</item>
+        <item name="pAccDeep">#991B1B</item>
+        <item name="pOnAcc">#FFFFFF</item>
+        <item name="pGlow">#B91C1C</item>
+    </style>
+    <style name="SchemePink" parent="AppDark">
+        <item name="pAcc">#EC4899</item>
+        <item name="pAccDeep">#BE185D</item>
+        <item name="pOnAcc">#1A0410</item>
+        <item name="pGlow">#EC4899</item>
+    </style>
+    <style name="SchemePinkLight" parent="AppLight">
+        <item name="pAcc">#BE185D</item>
+        <item name="pAccDeep">#9D174D</item>
+        <item name="pOnAcc">#FFFFFF</item>
+        <item name="pGlow">#BE185D</item>
+    </style>
+    <style name="SchemeGold" parent="AppDark">
+        <item name="pAcc">#F5B301</item>
+        <item name="pAccDeep">#D18A00</item>
+        <item name="pOnAcc">#171000</item>
+        <item name="pGlow">#F5B301</item>
+    </style>
+    <style name="SchemeGoldLight" parent="AppLight">
+        <item name="pAcc">#B45309</item>
+        <item name="pAccDeep">#92400E</item>
+        <item name="pOnAcc">#FFFFFF</item>
+        <item name="pGlow">#B45309</item>
+    </style>
+</resources>

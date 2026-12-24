@@ -24,7 +24,10 @@ public class ErrorFontTest {
         android.widget.TextView m = a.findViewById(R.id.state_msg); View btns = a.findViewById(R.id.err_btns);
         int[] lm = new int[2], lb = new int[2], lbox = new int[2]; m.getLocationInWindow(lm); btns.getLocationInWindow(lb); a.videoBox.getLocationInWindow(lbox);
         assertTrue("text above buttons", lm[1] + m.getHeight() <= lb[1] + 1);
-        assertTrue("buttons inside the region", lb[1] + btns.getHeight() <= lbox[1] + a.videoBox.getHeight() + 1);
+        // rebuilt design: with nothing started the error page is a full screen of its own (his no-connection page),
+        // so the buttons sit inside the window instead of the 16:9 region; the text-above-buttons and no-cut rules still hold
+        int winH = a.getWindow().getDecorView().getHeight();
+        assertTrue("buttons inside the window", lb[1] + btns.getHeight() <= winH + 1);
         assertTrue("message not cut off", m.getLayout().getLineCount() <= 4 && m.getLayout().getEllipsisCount(m.getLayout().getLineCount() - 1) == 0);
     }
 }

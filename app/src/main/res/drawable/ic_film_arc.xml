@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The filmstrip arc that sweeps behind the splash mark in his drawing: a soft wide band under the mark. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="200dp" android:height="200dp" android:viewportWidth="200" android:viewportHeight="200">
+    <path android:pathData="M22,138 a86,60 0 0,1 156,-30"
+        android:fillColor="#00000000" android:strokeColor="#3D2E9BFF" android:strokeWidth="9" android:strokeLineCap="round" />
+    <path android:pathData="M30,156 a86,60 0 0,1 142,-26"
+        android:fillColor="#00000000" android:strokeColor="#26FFFFFF" android:strokeWidth="2.5" android:strokeLineCap="round" />
+</vector>

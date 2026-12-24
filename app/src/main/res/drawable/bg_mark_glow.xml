@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The soft glow behind the splash mark in his drawing: a wide accent halo that fades out. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="oval">
+    <gradient android:type="radial" android:gradientRadius="50%p"
+        android:startColor="#552E9BFF" android:centerColor="#222E9BFF" android:endColor="#002E9BFF" />
+</shape>

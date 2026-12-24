@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Primary pill: accent gradient from his mockups, fully rounded. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <gradient android:startColor="?attr/pAcc" android:endColor="?attr/pAccDeep" android:angle="0" />
+    <corners android:radius="28dp" />
+</shape>

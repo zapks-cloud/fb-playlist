@@ -99,6 +99,7 @@ public class MainActivity extends android.app.Activity {
     /** Fixed script, never built from page or user text. Reads only the first video's state: ended,paused,time,duration. */
     static final String PAGE_STATE_JS = "(function(){var v=document.querySelector('video');if(!v)return '';"
         + "return (v.ended?1:0)+','+(v.paused?1:0)+','+(isFinite(v.currentTime)?v.currentTime:0)+','+(isFinite(v.duration)?v.duration:0);})()";
+    boolean touchLocked;                            // his lock chip: taps do not bring the controls back until it is tapped
     boolean pageStyled = true;                      // clean "video only" view; off shows Facebook's own page controls
     final java.util.Map<String, String> assetJs = new java.util.HashMap<>();
     /** Fixed scripts that ship inside the app (assets/page_*.js). Never built from page or user text. */
@@ -153,7 +154,7 @@ public class MainActivity extends android.app.Activity {
     @Override protected void onCreate(Bundle b) {
         prefs = getSharedPreferences("pl", MODE_PRIVATE);
         dark = prefs.getBoolean("dark", true);
-        setTheme(dark ? R.style.AppDark : R.style.AppLight);
+        setTheme(Scheme.styleId(Scheme.current(prefs), dark));
         super.onCreate(b);
         setContentView(R.layout.activity_main);
         if (android.os.Build.VERSION.SDK_INT >= 28)
@@ -292,6 +293,8 @@ public class MainActivity extends android.app.Activity {
         SharedVideos.Entry e = shared.last();
         View card = findViewById(R.id.shared_card);
         card.setVisibility(e == null ? View.GONE : View.VISIBLE);
+        View sharedLabel = findViewById(R.id.home_shared_label);
+        if (sharedLabel != null) sharedLabel.setVisibility(e == null ? View.GONE : View.VISIBLE);   // no shared video, no section header
         if (e == null) return;
         ((TextView) findViewById(R.id.shared_title)).setText(e.title);
         ((TextView) findViewById(R.id.shared_detail)).setText(e.url.replaceFirst("^https?://(www\\.)?", ""));
@@ -481,6 +484,16 @@ public class MainActivity extends android.app.Activity {
         findViewById(R.id.home_first).setOnClickListener(v -> go(0, 0));
         findViewById(R.id.home_settings).setOnClickListener(v -> showSettings());
         findViewById(R.id.btn_home).setOnClickListener(v -> showHome());
+        findViewById(R.id.btn_lock).setOnClickListener(v -> {
+            touchLocked = !touchLocked;
+            ((TextView) findViewById(R.id.lock_label)).setText(touchLocked ? R.string.lock_touch : R.string.unlock_touch);
+            findViewById(R.id.lock_icon).setAlpha(touchLocked ? 1f : 0.6f);
+            findViewById(R.id.btn_lock).announceForAccessibility(getString(touchLocked ? R.string.lock_touch : R.string.unlock_touch));
+            if (touchLocked) hideControls(); else showControls();
+        });
+        findViewById(R.id.btn_add).setOnClickListener(v -> { poke(); if (store.single) showAddSmart(); else showAddLinks(store.current()); });
+        findViewById(R.id.btn_gear).setOnClickListener(v -> { poke(); showSettings(); });
+        findViewById(R.id.btn_ext).setOnClickListener(v -> findViewById(R.id.btn_open_fb).performClick());
         findViewById(R.id.btn_fbview).setOnClickListener(v -> { poke(); pageStyle(!pageStyled); });
         // One tap shows or hides the controls (as before). In the native player a double tap seeks 10 s: left half back, right half forward.
         if (pgSlop < 0) pgSlop = android.view.ViewConfiguration.get(this).getScaledTouchSlop();
@@ -553,6 +566,7 @@ public class MainActivity extends android.app.Activity {
     }
 
     void tapOverlay() {
+        if (touchLocked) { Toast.makeText(this, R.string.unlock_touch, Toast.LENGTH_SHORT).show(); return; }
         hideHint();
         if (pageMode) web.evaluateJavascript(asset("page_unmute.js"), null);
         if (controlsShown && !(started && isPausedNow())) hideControls(); else showControls();   // paused: tools stay
@@ -1085,7 +1099,12 @@ public class MainActivity extends android.app.Activity {
         showControls(); updateSeekEnabled();
         h.postDelayed(nextRun, 1000);
     }
-    void showNextText() { ((TextView) findViewById(R.id.next_sub)).setText(getString(R.string.next_in_fmt, nextLeft)); }
+    void showNextText() {
+        ((TextView) findViewById(R.id.next_sub)).setText(getString(R.string.next_in_fmt, nextLeft));
+        ((TextView) findViewById(R.id.next_count)).setText(String.valueOf(nextLeft));
+        RingView rv = findViewById(R.id.next_ring);
+        if (rv != null) { rv.setColors(pal(R.attr.pAcc), 0x33FFFFFF); rv.setFraction(nextLeft / 5f); }
+    }
     void cancelNextCountdown() {
         h.removeCallbacks(nextRun);
         if (!nextPending) return;
@@ -1292,6 +1311,13 @@ public class MainActivity extends android.app.Activity {
     /** Error screen: one primary button chosen by the kind of error, the rest are small text buttons in a fixed order (retry, next, open in Facebook). */
     void showError(String msg, int kind) {
         findViewById(R.id.err_icon).setVisibility(getResources().getConfiguration().orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE ? View.GONE : View.VISIBLE);   // keeps the buttons on screen in landscape
+        if (kind == ERR_NET && getResources().getConfiguration().orientation != android.content.res.Configuration.ORIENTATION_LANDSCAPE) {
+            android.widget.ImageView ic = findViewById(R.id.err_icon);
+            ic.setImageResource(R.drawable.ic_wifi_off);
+            android.widget.LinearLayout.LayoutParams ip = new android.widget.LinearLayout.LayoutParams(dp(76), dp(76));
+            ip.bottomMargin = dp(12);
+            ic.setLayoutParams(ip);
+        }
         if (store.single) { msg = singleErrorText(msg); if (sharedUrl != null) shared.setFailed(sharedUrl, true); }
         currentError = msg;
         hideHint();
@@ -1399,7 +1425,7 @@ public class MainActivity extends android.app.Activity {
     }
     void setupA11y() {
         tip(R.id.btn_home, R.string.home); tip(R.id.btn_err_home, R.string.home); tip(R.id.btn_list, R.string.parts);
-        tip(R.id.btn_full, R.string.fullscreen); tip(R.id.home_settings, R.string.settings); tip(R.id.btn_more, R.string.more);
+        tip(R.id.btn_full, R.string.fullscreen); tip(R.id.btn_add, R.string.add_title); tip(R.id.btn_gear, R.string.settings); tip(R.id.btn_ext, R.string.open_fb); tip(R.id.home_settings, R.string.settings); tip(R.id.btn_more, R.string.more);
         tip(R.id.btn_prev, R.string.previous); tip(R.id.btn_next, R.string.next);
         tip(R.id.home_fab_add, R.string.add_title); tip(R.id.btn_repeat, R.string.repeat_mode);
         findViewById(R.id.btn_quality).setContentDescription(getString(R.string.quality));
@@ -1436,7 +1462,7 @@ public class MainActivity extends android.app.Activity {
     void updatePlayIcon() {
         btnPlay.setImageResource(playing ? R.drawable.ic_pause : R.drawable.ic_play_arrow);
         btnPlay.setContentDescription(getString(playing ? R.string.pause : R.string.play));
-        if (started && !playing && !controlsShown) showControls();   // paused: tools stay visible
+        if (started && !playing && !controlsShown && !touchLocked) showControls();   // paused: tools stay visible
     }
 
     void setRepeat(int mode, boolean toast) {
@@ -1503,7 +1529,15 @@ public class MainActivity extends android.app.Activity {
             else { rh = H; rw = Math.round(H * 16f / 9f); }
             vp.topMargin = 0; vp.width = rw; vp.height = rh; vp.gravity = Gravity.CENTER;
             android.widget.FrameLayout.LayoutParams sp = (android.widget.FrameLayout.LayoutParams) statePanel.getLayoutParams();
-            sp.width = rw; sp.height = rh; sp.gravity = Gravity.CENTER; statePanel.setLayoutParams(sp);
+            boolean errUp = statePanel.getVisibility() == View.VISIBLE;
+            // his no-connection page is a full screen of its own, but an error over a video that is already loaded
+            // keeps the video region so the message never spills over the controls
+            boolean errFull = errUp && !started;
+            sp.width = errFull ? W : rw; sp.height = errFull ? H : rh; sp.gravity = Gravity.CENTER; statePanel.setLayoutParams(sp);
+            // the full-page error keeps its heading; the compact one over a loaded video drops it so the buttons stay in the region
+            findViewById(R.id.err_title).setVisibility(errFull ? View.VISIBLE : View.GONE);
+            // compact panel: two lines of message, so the buttons still sit inside the video region on a small screen with a large font
+            ((android.widget.TextView) findViewById(R.id.state_msg)).setMaxLines(errFull ? 4 : 2);
             View body = ((android.view.ViewGroup) ((android.view.ViewGroup) statePanel).getChildAt(0)).getChildAt(1);
             boolean topOverlaps = (H - rh) / 2 < dp(56) + sbH;   // landscape or tall video: the top bar sits over the error text
             body.setPadding(body.getPaddingLeft(), topOverlaps ? dp(56) + sbH : dp(8), body.getPaddingRight(), dp(8));
@@ -1528,8 +1562,10 @@ public class MainActivity extends android.app.Activity {
         vp.topMargin = 0;
         videoBox.setLayoutParams(vp); lowerPage.setLayoutParams(lpw);
         boolean homeUp = emptyPanel.getVisibility() == View.VISIBLE;
+        View lockChip = findViewById(R.id.btn_lock);
+        if (lockChip != null) lockChip.setVisibility((chrome || touchLocked) && !homeUp && statePanel.getVisibility() != View.VISIBLE ? View.VISIBLE : View.GONE);
         setFade(topBar, chrome && !homeUp && !fullscreen);
-        setFade(lowerPage, chrome && !homeUp);
+        setFade(lowerPage, chrome && !homeUp && !(statePanel.getVisibility() == View.VISIBLE && !started));
         findViewById(R.id.hud).setVisibility(View.GONE);   // progress and times show only with the controls
         applySystemUi(barsOn());
         if (nativeMode && nVidW > 0) videoBox.post(this::fitSurface);
@@ -1581,13 +1617,14 @@ public class MainActivity extends android.app.Activity {
 
     void showSplash() {
         final View sp = findViewById(R.id.splash);
+        sp.setAlpha(1f);
         String vn = "";
         try { vn = getPackageManager().getPackageInfo(getPackageName(), 0).versionName; } catch (Exception ignored) { }
-        ((TextView) findViewById(R.id.splash_ver)).setText("v" + vn);
+        ((TextView) findViewById(R.id.splash_ver)).setText(getString(R.string.splash_version_fmt, vn));
         sp.setVisibility(View.VISIBLE);
         final View bar = findViewById(R.id.splash_bar);
-        bar.setTranslationX(-dp(48));
-        bar.animate().translationX(dp(120)).setDuration(1100).start();
+        bar.setTranslationX(-dp(22));
+        bar.animate().translationX(dp(36)).setDuration(1100).start();
         h.postDelayed(() -> sp.animate().alpha(0f).setDuration(250).withEndAction(() -> sp.setVisibility(View.GONE)).start(), 1200);
     }
 
@@ -1797,14 +1834,48 @@ public class MainActivity extends android.app.Activity {
     /** Rebuilds whatever shows the lists: the lists page when it is open, otherwise Home. */
     void refreshAfterListChange() { if (listsDialog != null) refreshLists(); else refreshHomeText(); }
 
+    /** How far through a list he is, for his card's percentage: finished videos plus the position inside the current one. */
+    int listPercent(String id) {
+        int n = store.countOf(id);
+        if (n <= 0) return 0;
+        if (store.isFinished(id)) return 100;
+        int i = Math.max(0, Math.min(n - 1, store.resumeIdx(id)));
+        double pos = store.resumePos(id), dur = store.durationFor(id);
+        double frac = dur > 0 ? Math.min(1, pos / dur) : (pos > 1 ? 0.5 : 0);
+        return (int) Math.round(Math.min(1.0, (i + frac) / n) * 100);
+    }
+
     void fillHomeLists() {
         LinearLayout box = findViewById(R.id.home_lists);
         box.removeAllViews();
         Rows r = rows();
+        LinearLayout rowBox = null;
+        int n = 0;
         for (final PlaylistStore.ListInfo l : new ArrayList<>(store.lists)) {
-            boolean cur = l.id.equals(store.curId);
-            box.addView(r.listCard(l.name, getString(R.string.list_count_fmt, store.countOf(l.id)), cur, v -> showManageLinks(l)));   // a list opens its numbered videos; "play this list" is on that page
-
+            if (n % 2 == 0) {   // his mockup puts the lists two per row
+                rowBox = new LinearLayout(this);
+                rowBox.setOrientation(LinearLayout.HORIZONTAL);
+                LinearLayout.LayoutParams rp = new LinearLayout.LayoutParams(-1, -2);
+                rp.setMargins(0, 0, 0, dp(12));
+                box.addView(rowBox, rp);
+            }
+            ImageView cardThumb = r.thumbView();
+            List<PlaylistStore.Item> cardItems = store.itemsOf(l.id);
+            if (!cardItems.isEmpty()) {   // his cards carry the first part's picture; no picture means the neutral tile stays
+                String tk = PlaylistStore.keyOf(cardItems.get(0).url);
+                cardThumb.setTag(tk);
+                Thumbs.show(this, cardThumb, tk);
+                Thumbs.ensure(this, prefs, cardItems.get(0).url, tk, cardThumb);
+            }
+            View card = r.homeListCard(l.name, getString(R.string.list_count_fmt, store.countOf(l.id)),
+                    listPercent(l.id), cardThumb, v -> showManageLinks(l));
+            // fixed half-width so the name always has the room his cards give it, whatever the row holds
+            int half = (getResources().getDisplayMetrics().widthPixels - dp(32) - dp(12)) / 2;
+            LinearLayout.LayoutParams cp = new LinearLayout.LayoutParams(half, -2);
+            if (n % 2 == 1) cp.setMarginStart(dp(12));
+            rowBox.addView(card, cp);
+            if (n % 2 == 1) { View filler = new View(this); LinearLayout.LayoutParams fp = new LinearLayout.LayoutParams(0, 1, 1); fp.setMarginStart(dp(12)); rowBox.addView(filler, fp); }
+            n++;
         }
     }
 
@@ -1813,6 +1884,8 @@ public class MainActivity extends android.app.Activity {
         ((TextView) findViewById(R.id.home_sub)).setText(store.current().name + "  \u00B7  " + (has ? getString(R.string.home_count_fmt, store.items.size()) : getString(R.string.home_empty_sub)));
         findViewById(R.id.home_card).setVisibility(has ? View.VISIBLE : View.GONE);
         findViewById(R.id.home_empty).setVisibility(has ? View.GONE : View.VISIBLE);
+        findViewById(R.id.home_lists).setVisibility(has ? View.VISIBLE : View.GONE);
+        findViewById(R.id.home_lists_header).setVisibility(has ? View.VISIBLE : View.GONE);
         fillHomeLists();
         refreshSharedCard();
         if (has) {
@@ -1858,30 +1931,26 @@ public class MainActivity extends android.app.Activity {
         body.setOrientation(LinearLayout.VERTICAL);
         body.setPadding(dp(16), dp(4), dp(16), dp(24));
         final Dialog d = page(getString(R.string.lists_title), body);
-        Button nw = pillBtn(getString(R.string.lists_new), 0);
-        body.addView(nw, lp(-1, dp(56), 8, 0, 8, 16));
+        Button nw = pillBtn("+  " + getString(R.string.lists_new), 0);
+        body.addView(nw, lp(-1, dp(50), 4, 0, 4, 16));
         nw.setOnClickListener(v -> askListName(getString(R.string.lists_new), "", name -> {
             PlaylistStore.ListInfo l = store.createList(name);
             if (l == null) { Toast.makeText(this, R.string.list_name_bad, Toast.LENGTH_LONG).show(); return false; }
             refreshLists(); return true;
         }));
+        Rows r = rows();
         for (final PlaylistStore.ListInfo l : new ArrayList<>(store.lists)) {
-            boolean cur = l.id.equals(store.curId);
-            LinearLayout row = new LinearLayout(this);
-            row.setGravity(Gravity.CENTER_VERTICAL);
-            row.setBackground(rr(cur ? pal(R.attr.pElev) : pal(R.attr.pSurface), 16));
-            row.setPadding(dp(16), dp(12), dp(8), dp(12));
-            LinearLayout col = new LinearLayout(this); col.setOrientation(LinearLayout.VERTICAL);
-            LinearLayout nameRow = new LinearLayout(this); nameRow.setGravity(Gravity.CENTER_VERTICAL);
-            if (cur) { View dot = new View(this); dot.setBackgroundResource(R.drawable.bg_dot); nameRow.addView(dot, lp(dp(10), dp(10), 0, 0, 8, 0)); }
-            TextView n = tv(l.name, 17, cur ? pal(R.attr.pAcc) : pal(R.attr.pText), R.font.tajawal_bold); n.setMaxLines(1); n.setEllipsize(android.text.TextUtils.TruncateAt.END);
-            nameRow.addView(n);
-            col.addView(nameRow);
-            col.addView(tv(getString(R.string.list_count_fmt, store.countOf(l.id)), 13, pal(R.attr.pTer), R.font.tajawal_regular));
-            row.addView(col, new LinearLayout.LayoutParams(0, -2, 1));
-            row.addView(iconBtn(R.drawable.ic_more, getString(R.string.list_actions), v -> listActions(l)), new LinearLayout.LayoutParams(dp(48), dp(48)));
-            row.setOnClickListener(v -> showManageLinks(l));
-            body.addView(row, lp(-1, -2, 0, 0, 0, 10));
+            ImageView thumb = r.thumbView();
+            List<PlaylistStore.Item> its = store.itemsOf(l.id);
+            if (!its.isEmpty()) {
+                String tk = PlaylistStore.keyOf(its.get(0).url);
+                thumb.setTag(tk);
+                Thumbs.show(this, thumb, tk);
+                Thumbs.ensure(this, prefs, its.get(0).url, tk, thumb);
+            }
+            View more = iconBtn(R.drawable.ic_more, getString(R.string.list_actions), v -> listActions(l));
+            body.addView(r.listPageCard(l.name, getString(R.string.list_count_fmt, store.countOf(l.id)),
+                    listPercent(l.id), thumb, more, v -> showManageLinks(l)));
         }
         d.setOnDismissListener(x -> { if (listsDialog == d) listsDialog = null; });
         listsDialog = d;
@@ -1907,25 +1976,30 @@ public class MainActivity extends android.app.Activity {
 
     void fillLinks(final LinearLayout body, final Dialog d, final PlaylistStore.ListInfo l) {
         body.removeAllViews();
-        Button use = pillBtn(getString(R.string.links_use), 0);
-        body.addView(use, lp(-1, dp(56), 8, 0, 8, 8));
+        Button use = pillBtn("\u25B6  " + getString(R.string.links_use), 0);
+        body.addView(use, lp(-1, dp(50), 4, 0, 4, 10));
         use.setOnClickListener(v -> { d.dismiss(); if (listsDialog != null) { listsDialog.dismiss(); listsDialog = null; } makeCurrent(l.id); if (store.items.isEmpty()) showHome(); else go(idx, lastPos); });   // plays the list from where it was left
-        Button add = pillBtn(getString(R.string.list_add_links), 1);
-        body.addView(add, lp(-1, dp(52), 8, 0, 8, 12));
+        Button add = pillBtn("+  " + getString(R.string.list_add_links), 1);
+        body.addView(add, lp(-1, dp(46), 4, 0, 4, 14));
         add.setOnClickListener(v -> { d.dismiss(); showAddLinks(l); });
         final List<PlaylistStore.Item> its = store.itemsOf(l.id);
         if (its.isEmpty()) body.addView(tv(getString(R.string.links_empty), 15, pal(R.attr.pTer), R.font.tajawal_regular), lp(-1, -2, 8, 16, 8, 0));
         boolean isCur = l.id.equals(store.curId);
+        Rows r = rows();
         for (int i = 0; i < its.size(); i++) {
             final int pos = i;
             final PlaylistStore.Item it = its.get(i);
             View more = iconBtn(R.drawable.ic_more, getString(R.string.link_actions), v -> linkActions(body, d, l, pos, it));
-            android.widget.ImageView thumb = rows().thumbView();
-            body.addView(rows().linkRow((i + 1) + ". " + it.title, Rows.shortUrl(it.url), isCur && i == idx, more, thumb, v -> linkActions(body, d, l, pos, it)));
+            ImageView thumb = r.thumbView();
+            boolean playing = isCur && i == idx;
+            // his list page shows the part length, and nothing at all until the app knows it
+            double durS = store.durationFor(PlaylistStore.keyOf(it.url));
+            CharSequence sub = durS > 0 ? clock((long) (durS * 1000)) : "";
+            body.addView(r.partRowNum(i + 1, it.title, sub, playing, thumb, more, v -> linkActions(body, d, l, pos, it)));
             String tk = PlaylistStore.keyOf(it.url);
             thumb.setTag(tk);
-            Thumbs.show(this, thumb, tk);                                  // the saved picture, when there is one
-            Thumbs.ensure(this, prefs, it.url, tk, thumb);                  // otherwise fetch it without holding up the list
+            Thumbs.show(this, thumb, tk);
+            Thumbs.ensure(this, prefs, it.url, tk, thumb);
         }
     }
 
@@ -2062,17 +2136,31 @@ public class MainActivity extends android.app.Activity {
     /** Home + button, same sheet as before: one link is added as a single video and plays; several links make a new list that holds them. */
     void showAddSmart() {
         final LinearLayout body = new LinearLayout(this); body.setOrientation(LinearLayout.VERTICAL);
-        final Dialog dd = makeSheet(getString(R.string.add_title), getString(R.string.add_smart_sub), null, body);
-        final EditText et = fieldView(getString(R.string.paste_hint_short), true);
-        body.addView(et, lp(-1, -2, 0, 4, 0, 4));
-        final TextView status = tv("", 13, pal(R.attr.pSec), R.font.tajawal_medium);
-        status.setPadding(dp(4), dp(4), dp(4), 0);
-        body.addView(status, lp(-1, -2, 0, 0, 0, 8));
+        body.setPadding(dp(16), dp(4), dp(16), dp(24));
+        final Dialog dd = page(getString(R.string.add_title), body);   // his add page is a full page, not a sheet
+        final EditText et = fieldView(getString(R.string.add_field_hint), false);
+        et.setCompoundDrawablesRelativeWithIntrinsicBounds(R.drawable.ic_link, 0, 0, 0);
+        et.setCompoundDrawablePadding(dp(10));
+        body.addView(et, lp(-1, dp(58), 0, 6, 0, 10));
+        final TextView status = tv("", 14, pal(R.attr.pSec), R.font.tajawal_medium);
+        status.setPadding(dp(4), dp(2), dp(4), 0);
         final Button add = pillBtn(getString(R.string.add_btn_single), 0);
-        body.addView(add, lp(-1, dp(56), 0, 12, 0, 0));
+        final Button paste = pillBtn("\uD83D\uDCCB  " + getString(R.string.paste_from_clip), 0);   // his page: the paste button comes before the validity line
+        body.addView(paste, lp(-1, dp(56), 0, 0, 0, 10));
+        body.addView(status, lp(-1, -2, 0, 0, 0, 12));
+        body.addView(add, lp(-1, dp(56), 0, 0, 0, 8));
         Button cancel = pillBtn(getString(R.string.cancel), 2);
-        body.addView(cancel, lp(-1, dp(48), 0, 4, 0, 0));
+        body.addView(cancel, lp(-1, dp(48), 0, 0, 0, 0));
         add.setEnabled(false); add.setAlpha(0.45f);
+        paste.setOnClickListener(v -> {
+            CharSequence clip = null;
+            android.content.ClipboardManager cm = (android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
+            if (cm != null && cm.hasPrimaryClip() && cm.getPrimaryClip() != null && cm.getPrimaryClip().getItemCount() > 0)
+                clip = cm.getPrimaryClip().getItemAt(0).coerceToText(this);
+            if (clip == null || clip.length() == 0) { Toast.makeText(this, R.string.paste_clip_empty, Toast.LENGTH_SHORT).show(); return; }
+            et.setText(clip);
+            et.setSelection(et.getText().length());
+        });
         et.addTextChangedListener(new android.text.TextWatcher() {
             @Override public void beforeTextChanged(CharSequence x, int a, int b, int c) { }
             @Override public void onTextChanged(CharSequence x, int a, int b, int c) { }
@@ -2107,6 +2195,8 @@ public class MainActivity extends android.app.Activity {
         });
         cancel.setOnClickListener(v -> dd.dismiss());
         dd.show();
+        Window w = dd.getWindow();
+        if (w != null) w.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
         et.requestFocus();
     }
 
@@ -2348,21 +2438,21 @@ public class MainActivity extends android.app.Activity {
         final Dialog d = page(getString(R.string.settings_title), body);
         // Playback: auto-next, resume, repeat mode, default quality
         body.addView(groupLabel(getString(R.string.grp_playback)));
-        body.addView(settingsCard(switchRow(getString(R.string.auto_next), getString(R.string.auto_next_sub), autoNextOn(), on -> prefs.edit().putBoolean("auto_next", on).apply())));
+        body.addView(settingsCard(switchRow(getString(R.string.auto_next), null, autoNextOn(), on -> prefs.edit().putBoolean("auto_next", on).apply())));
         body.addView(spacer(8));
-        body.addView(settingsCard(switchRow(getString(R.string.resume_pref), getString(R.string.resume_pref_sub), resumeOn(), on -> prefs.edit().putBoolean("resume", on).apply())));
+        body.addView(settingsCard(switchRow(getString(R.string.resume_pref), null, resumeOn(), on -> prefs.edit().putBoolean("resume", on).apply())));
         body.addView(spacer(8));
-        body.addView(settingsCard(switchRow(getString(R.string.zero_rate), getString(R.string.zero_rate_sub), zeroRateOn(), on -> { prefs.edit().putBoolean("zero_rate", on).apply(); FbResolver.lite = on; })));
+        body.addView(settingsCard(switchRow(getString(R.string.zero_rate), null, zeroRateOn(), on -> { prefs.edit().putBoolean("zero_rate", on).apply(); FbResolver.lite = on; })));
         body.addView(spacer(8));
         final TextView repVal = tv(repeatLabel(repeat), 14, pal(R.attr.pSec), R.font.tajawal_regular);
-        final View repRow = settingsRow(getString(R.string.repeat_mode), getString(R.string.repeat_mode_sub), null, repVal, v -> {
+        final View repRow = settingsRow(getString(R.string.repeat_mode), null, null, repVal, v -> {
             String[] names = {repeatLabel(REPEAT_NONE), repeatLabel(REPEAT_LIST), repeatLabel(REPEAT_ONE)};
             choiceSheet(getString(R.string.repeat_mode), names, repeat, which -> { setRepeat(which, false); repVal.setText(repeatLabel(repeat)); });
         });
         body.addView(settingsCard(repRow));
         body.addView(spacer(8));
         final TextView qVal = tv(savedQuality() > 0 ? savedQuality() + "p" : getString(R.string.q_pill_auto), 14, pal(R.attr.pSec), R.font.tajawal_regular);
-        body.addView(settingsCard(settingsRow(getString(R.string.quality_default), getString(R.string.quality_default_sub), null, qVal, v -> {
+        body.addView(settingsCard(settingsRow(getString(R.string.quality_default), null, null, qVal, v -> {
             final int[] hs = {0, 1080, 720, 480, 360, 240};
             final int sq = savedQuality();
             final java.util.ArrayList<Integer> opts = new java.util.ArrayList<>();
@@ -2381,14 +2471,17 @@ public class MainActivity extends android.app.Activity {
         final Switch sw = new Switch(this);
         sw.setThumbDrawable(getDrawable(R.drawable.sw_thumb)); sw.setTrackDrawable(getDrawable(R.drawable.sw_track));
         sw.setShowText(false); sw.setChecked(dark);
-        body.addView(settingsCard(settingsRow(getString(R.string.dark_mode), getString(R.string.dark_mode_sub), null, sw, v -> sw.toggle())));
+        body.addView(settingsCard(settingsRow(getString(R.string.dark_mode), null, null, sw, v -> sw.toggle())));
+        final TextView scVal = tv(getString(Scheme.labelRes(Scheme.current(prefs))), 14, pal(R.attr.pSec), R.font.tajawal_regular);
+        body.addView(spacer(8));
+        body.addView(settingsCard(settingsRow(getString(R.string.scheme_title), null, null, scVal, v -> { d.dismiss(); showSchemes(); })));
         // About
         String vn = "";
         try { vn = getPackageManager().getPackageInfo(getPackageName(), 0).versionName; } catch (Exception ignored) { }
         body.addView(groupLabel(getString(R.string.grp_about)));
         body.addView(settingsCard(settingsRow(getString(R.string.version_label), null, vn, null, null)));
         body.addView(spacer(8));
-        body.addView(settingsCard(settingsRow(getString(R.string.upd_row), getString(R.string.upd_row_sub), null, null, v -> showUpdate())));
+        body.addView(settingsCard(settingsRow(getString(R.string.upd_row), null, null, null, v -> showUpdate())));
         body.addView(spacer(8));
         // Danger zone, last, apart from the normal rows, with its own confirmation
         View gap = spacer(28); body.addView(gap);
@@ -2410,6 +2503,46 @@ public class MainActivity extends android.app.Activity {
             d.dismiss();
             recreate();
         });
+        d.show();
+        Window w = d.getWindow();
+        if (w != null) w.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
+    }
+
+    /** Colour switcher: the six schemes from his mockups, applied app-wide and remembered. Blue is the default. */
+    void showSchemes() {
+        final LinearLayout body = new LinearLayout(this);
+        body.setOrientation(LinearLayout.VERTICAL);
+        body.setPadding(dp(16), dp(4), dp(16), dp(24));
+        final Dialog d = page(getString(R.string.scheme_title), body);
+        body.addView(tv(getString(R.string.scheme_sub), 13, pal(R.attr.pSec), R.font.tajawal_regular), lp(-1, -2, 4, 0, 4, 12));
+        final String cur = Scheme.current(prefs);
+        for (final String key : Scheme.KEYS) {
+            final boolean on = key.equals(cur);
+            LinearLayout row = new LinearLayout(this);
+            row.setGravity(Gravity.CENTER_VERTICAL);
+            row.setBackground(rr(on ? pal(R.attr.pElev) : pal(R.attr.pSurface), 16));
+            row.setPadding(dp(16), dp(14), dp(16), dp(14));
+            android.widget.ImageView dot = new android.widget.ImageView(this);
+            dot.setBackground(rr(Scheme.SWATCH[Scheme.index(key)], 99));
+            row.addView(dot, new LinearLayout.LayoutParams(dp(22), dp(22)));
+            TextView name = tv(getString(Scheme.labelRes(key)), 16, on ? pal(R.attr.pAcc) : pal(R.attr.pText), R.font.tajawal_medium);
+            name.setPadding(dp(14), 0, dp(14), 0);
+            row.addView(name, new LinearLayout.LayoutParams(0, -2, 1));
+            if (on) {
+                android.widget.ImageView check = new android.widget.ImageView(this);
+                check.setImageResource(R.drawable.ic_check);
+                check.setColorFilter(pal(R.attr.pAcc));
+                row.addView(check, new LinearLayout.LayoutParams(dp(20), dp(20)));
+            }
+            row.setOnClickListener(v -> {
+                if (key.equals(Scheme.current(prefs))) { d.dismiss(); return; }
+                prefs.edit().putString("scheme", key).apply();
+                saveProgress();
+                d.dismiss();
+                recreate();   // every screen and sheet is rebuilt in the new scheme
+            });
+            body.addView(row, lp(-1, dp(60), 0, 0, 0, 10));
+        }
         d.show();
         Window w = d.getWindow();
         if (w != null) w.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
@@ -2491,7 +2624,29 @@ public class MainActivity extends android.app.Activity {
         String vn = ""; int vc = 0;
         try { android.content.pm.PackageInfo pi = getPackageManager().getPackageInfo(getPackageName(), 0); vn = pi.versionName; vc = pi.versionCode; } catch (Exception ignored) { }
         final int curCode = vc;
+        ImageView updMark = new ImageView(this);   // his update page carries the app mark above the version line
+        updMark.setImageResource(R.drawable.ic_logo_ring);
+        updMark.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        LinearLayout.LayoutParams ump = new LinearLayout.LayoutParams(dp(76), dp(76));
+        ump.gravity = android.view.Gravity.CENTER_HORIZONTAL;
+        ump.bottomMargin = dp(10);
+        body.addView(updMark, ump);
         body.addView(tv(getString(R.string.upd_current_fmt, vn), 16, pal(R.attr.pText), R.font.tajawal_medium), lp(-1, -2, 0, 0, 0, 8));
+        // his success card: a green panel with a tick, shown once a newer version is found
+        final LinearLayout okCard = new LinearLayout(this);
+        okCard.setOrientation(LinearLayout.HORIZONTAL);
+        okCard.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        okCard.setBackgroundResource(R.drawable.bg_ok_card);
+        okCard.setPadding(dp(14), dp(12), dp(14), dp(12));
+        okCard.setVisibility(View.GONE);
+        ImageView okIcon = new ImageView(this);
+        okIcon.setImageResource(R.drawable.ic_check);
+        okIcon.setColorFilter(0xFF34C48B);
+        okIcon.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        okCard.addView(okIcon, lp(22, 22, 0, 0, 10, 0));
+        final TextView okText = tv("", 14, 0xFF34C48B, R.font.tajawal_medium);
+        okCard.addView(okText, new LinearLayout.LayoutParams(0, -2, 1));
+        body.addView(okCard, lp(-1, -2, 0, 0, 0, 10));
         final TextView status = tv("", 14, pal(R.attr.pSec), R.font.tajawal_regular);
         body.addView(status, lp(-1, -2, 0, 0, 0, 12));
         final Button check = pillBtn(getString(R.string.upd_check), 0);
@@ -2519,6 +2674,7 @@ public class MainActivity extends android.app.Activity {
             if (busy[0]) return;
             final String url = updUrl();
             busy[0] = true; found[0] = null; gate.run(); status.setText(R.string.upd_checking);
+            okCard.setVisibility(View.GONE);
             new Thread(() -> {
                 Updater.Info inf = null;
                 try { inf = Updater.parse(Updater.fetch.get(url)); } catch (Exception ignored) { }
@@ -2530,6 +2686,8 @@ public class MainActivity extends android.app.Activity {
                     if (!Updater.newer(r, curCode)) { status.setText(R.string.upd_latest); gate.run(); return; }
                     found[0] = r; gate.run();
                     status.setText(getString(R.string.upd_available_fmt, r.versionName.isEmpty() ? String.valueOf(r.versionCode) : r.versionName) + (r.notes.isEmpty() ? "" : "\n" + r.notes));
+                    okText.setText(getString(R.string.upd_ok_fmt, r.versionName.isEmpty() ? String.valueOf(r.versionCode) : r.versionName));
+                    okCard.setVisibility(View.VISIBLE);
                 });
             }, "upd-check").start();
         });

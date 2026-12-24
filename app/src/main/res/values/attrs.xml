@@ -10,4 +10,6 @@
     <attr name="pTer" format="color" />
     <attr name="pAcc" format="color" />
     <attr name="pOnAcc" format="color" />
+    <attr name="pAccDeep" format="color" />
+    <attr name="pGlow" format="color" />
 </resources>

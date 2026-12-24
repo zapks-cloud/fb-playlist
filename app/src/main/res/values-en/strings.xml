@@ -93,6 +93,9 @@
     <string name="empty_add_first">Add first video</string>
     <string name="empty_title">No videos yet</string>
     <string name="add_title">Add video</string>
+    <string name="add_field_hint">Enter a Facebook video link</string>
+    <string name="paste_from_clip">Paste from clipboard</string>
+    <string name="paste_clip_empty">The clipboard is empty or holds no link.</string>
     <string name="paste_hint_short">Paste one or more Facebook video links</string>
     <string name="add_to_list">Add to list</string>
     <string name="valid_links_fmt">Valid links: %d</string>
@@ -190,6 +193,7 @@
     <string name="upd_row">App update</string>
     <string name="upd_row_sub">Check for a new version and install it from inside the app</string>
     <string name="upd_title">App update</string>
+    <string name="upd_ok_fmt">Version %1$s is ready to download</string>
     <string name="upd_current_fmt">Current version: %1$s</string>
     <string name="upd_no_source">No update link is set yet. Paste the https link of the update file so the app can check it.</string>
     <string name="upd_set_source">Update file link</string>
@@ -215,4 +219,16 @@
     <string name="upd_auto_now">Update</string>
     <string name="upd_auto_later">Later</string>
     <string name="err_yt_gone">YouTube links are no longer supported. This app plays Facebook videos only.</string>
+    <string name="scheme_title">App colour</string>
+    <string name="scheme_sub">Applies to every screen and the player</string>
+    <string name="scheme_blue">Blue</string>
+    <string name="scheme_purple">Purple</string>
+    <string name="scheme_green">Green</string>
+    <string name="scheme_red">Red</string>
+    <string name="scheme_pink">Pink</string>
+    <string name="scheme_gold">Gold</string>
+    <string name="scheme_row_sub">%1$s</string>
+    <string name="lock_touch">Touch locked</string>
+    <string name="unlock_touch">Tap to unlock</string>
+    <string name="splash_version_fmt">Version %1$s</string>
 </resources>

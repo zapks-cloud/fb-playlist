@@ -90,6 +90,115 @@ final class Rows {
         return row;
     }
 
+    /** His home card: the list's first picture on top, then video count, list name and percentage with a thin accent bar. */
+    View homeListCard(CharSequence name, CharSequence count, int pct, ImageView thumb, View.OnClickListener l) {
+        LinearLayout card = new LinearLayout(c);
+        card.setOrientation(LinearLayout.VERTICAL);
+        card.setBackground(rr(pal(R.attr.pSurface), 20));
+        card.setPadding(dp(10), dp(10), dp(10), dp(12));
+        card.setClickable(true); card.setFocusable(true);
+        if (thumb != null) {
+            thumb.setClipToOutline(true);
+            LinearLayout.LayoutParams tp = new LinearLayout.LayoutParams(-1, dp(64));
+            tp.setMargins(0, 0, 0, dp(10));
+            card.addView(thumb, tp);
+        }
+        TextView nm = tv(name, 15, pal(R.attr.pText), R.font.tajawal_bold);
+        nm.setMaxLines(2); nm.setEllipsize(TextUtils.TruncateAt.END);
+        card.addView(nm, new LinearLayout.LayoutParams(-1, -2));
+        TextView cnt = tv(count, 12, pal(R.attr.pSec), R.font.tajawal_regular);
+        cnt.setMaxLines(1); cnt.setEllipsize(TextUtils.TruncateAt.END);
+        LinearLayout.LayoutParams cp = new LinearLayout.LayoutParams(-1, -2);
+        cp.setMargins(0, dp(2), 0, dp(8));
+        card.addView(cnt, cp);
+        LinearLayout pctRow = new LinearLayout(c);
+        pctRow.setGravity(Gravity.CENTER_VERTICAL);
+        pctRow.addView(tv(pct + "%", 12, pal(R.attr.pSec), R.font.tajawal_medium));
+        android.widget.ProgressBar bar = new android.widget.ProgressBar(c, null, android.R.attr.progressBarStyleHorizontal);
+        bar.setMax(100); bar.setProgress(Math.max(0, Math.min(100, pct)));
+        bar.setProgressDrawable(c.getDrawable(R.drawable.hud_progress));
+        LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(0, dp(4), 1);
+        bp.setMarginStart(dp(8));
+        pctRow.addView(bar, bp);
+        card.addView(pctRow, new LinearLayout.LayoutParams(-1, -2));
+        card.setOnClickListener(l);
+        return card;
+    }
+
+    View listPageCard(CharSequence name, CharSequence count, int pct, ImageView thumb, View more, View.OnClickListener l) {
+        LinearLayout row = new LinearLayout(c);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setBackground(rr(pal(R.attr.pSurface), 18));
+        row.setPadding(dp(12), dp(12), dp(8), dp(12));
+        if (thumb != null) { LinearLayout.LayoutParams tp = new LinearLayout.LayoutParams(dp(66), dp(66)); tp.setMarginEnd(dp(12)); thumb.setClipToOutline(true); row.addView(thumb, tp); }
+        LinearLayout meta = new LinearLayout(c); meta.setOrientation(LinearLayout.VERTICAL);
+        TextView n = tv(name, 16, pal(R.attr.pText), R.font.tajawal_bold);
+        n.setMaxLines(2); n.setEllipsize(TextUtils.TruncateAt.END);
+        meta.addView(n);
+        meta.addView(tv(count, 12, pal(R.attr.pSec), R.font.tajawal_regular), lp(-1, -2, 0, 2, 0, 6));
+        LinearLayout barRow = new LinearLayout(c); barRow.setGravity(Gravity.CENTER_VERTICAL);
+        android.widget.ProgressBar bar = new android.widget.ProgressBar(c, null, android.R.attr.progressBarStyleHorizontal);
+        bar.setMax(100); bar.setProgress(Math.max(0, Math.min(100, pct)));
+        bar.setProgressDrawable(c.getDrawable(R.drawable.hud_progress));
+        barRow.addView(bar, new LinearLayout.LayoutParams(0, dp(4), 1));
+        TextView pv = tv(pct + "%", 11, pal(R.attr.pTer), R.font.tajawal_regular);
+        pv.setPadding(dp(8), 0, 0, 0);
+        barRow.addView(pv);
+        meta.addView(barRow);
+        row.addView(meta, new LinearLayout.LayoutParams(0, -2, 1));
+        if (more != null) row.addView(more, new LinearLayout.LayoutParams(dp(44), dp(44)));
+        row.setOnClickListener(l);
+        LinearLayout wrap = new LinearLayout(c);
+        wrap.addView(row, new LinearLayout.LayoutParams(-1, -2));
+        wrap.setLayoutParams(lp(-1, -2, 0, 0, 0, 10));
+        return wrap;
+    }
+
+    /** One part on his list page: index number, picture, name and duration, trailing options; the playing row is accent-tinted. */
+    View partRowNum(int num, CharSequence title, CharSequence sub, boolean playing, ImageView thumb, View more, View.OnClickListener l) {
+        LinearLayout row = new LinearLayout(c);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        // his list page: the part that is playing carries an accent border, not just a tint
+        android.graphics.drawable.GradientDrawable rbg = new android.graphics.drawable.GradientDrawable();
+        rbg.setColor(pal(playing ? R.attr.pElev : R.attr.pSurface));
+        rbg.setCornerRadius(dp(16));
+        if (playing) rbg.setStroke(dp(2), pal(R.attr.pAcc));
+        row.setBackground(rbg);
+        row.setPadding(dp(10), dp(10), dp(10), dp(10));
+        // his list page: the part number (or the pause disc on the playing part) sits at the row's start, beside the name
+        if (playing) {
+            ImageView pause = new ImageView(c);
+            pause.setImageResource(R.drawable.ic_pause);
+            pause.setColorFilter(pal(R.attr.pOnAcc));
+            pause.setBackground(rr(pal(R.attr.pAcc), 99));
+            pause.setPadding(dp(7), dp(7), dp(7), dp(7));
+            LinearLayout.LayoutParams pp = new LinearLayout.LayoutParams(dp(30), dp(30));
+            pp.setMarginEnd(dp(10));
+            row.addView(pause, pp);
+        } else {
+            TextView idx = tv(String.valueOf(num), 13, pal(R.attr.pTer), R.font.tajawal_medium);
+            idx.setGravity(Gravity.CENTER);
+            LinearLayout.LayoutParams ip = new LinearLayout.LayoutParams(dp(24), -2);
+            ip.setMarginEnd(dp(8));
+            row.addView(idx, ip);
+        }
+        LinearLayout meta = new LinearLayout(c); meta.setOrientation(LinearLayout.VERTICAL);
+        TextView n = tv(title, 16, playing ? pal(R.attr.pAcc) : pal(R.attr.pText), R.font.tajawal_medium);
+        n.setMaxLines(2); n.setEllipsize(TextUtils.TruncateAt.END);
+        meta.addView(n);
+        if (sub != null && sub.length() > 0) meta.addView(tv(sub, 12, pal(R.attr.pTer), R.font.tajawal_regular));
+        LinearLayout.LayoutParams mp = new LinearLayout.LayoutParams(0, -2, 1);
+        mp.setMarginEnd(dp(10));
+        row.addView(meta, mp);
+        if (thumb != null) { LinearLayout.LayoutParams tp = new LinearLayout.LayoutParams(dp(76), dp(50)); tp.setMarginEnd(dp(6)); row.addView(thumb, tp); }   // his rows carry the picture after the name, beside the options
+        if (more != null) row.addView(more, new LinearLayout.LayoutParams(dp(40), dp(40)));
+        row.setOnClickListener(l);
+        LinearLayout wrap = new LinearLayout(c);
+        wrap.addView(row, new LinearLayout.LayoutParams(-1, -2));
+        wrap.setLayoutParams(lp(-1, -2, 0, 0, 0, 8));
+        return wrap;
+    }
+
     LinearLayout settingsCard(View... rows) {
         LinearLayout card = new LinearLayout(c); card.setOrientation(LinearLayout.VERTICAL);
         card.setBackground(rr(pal(R.attr.pSurface), 16));
@@ -170,7 +279,7 @@ final class Rows {
         row.setPadding(dp(8), dp(8), dp(0), dp(8));
         if (thumb != null) row.addView(thumb, lp(dp(80), dp(48), 0, 0, 12, 0));
         LinearLayout meta = new LinearLayout(c); meta.setOrientation(LinearLayout.VERTICAL);
-        TextView n = tv(title, 16, cur ? pal(R.attr.pAcc) : pal(R.attr.pText), R.font.tajawal_medium); n.setMaxLines(1); n.setEllipsize(TextUtils.TruncateAt.END);
+        TextView n = tv(title, 16, cur ? pal(R.attr.pAcc) : pal(R.attr.pText), R.font.tajawal_medium); n.setMaxLines(2); n.setEllipsize(TextUtils.TruncateAt.END);
         meta.addView(n);
         TextView s = tv(sub, 12, pal(R.attr.pTer), R.font.tajawal_regular); s.setMaxLines(1); s.setEllipsize(TextUtils.TruncateAt.MIDDLE);
         s.setTextDirection(View.TEXT_DIRECTION_LTR); s.setGravity(Gravity.START);

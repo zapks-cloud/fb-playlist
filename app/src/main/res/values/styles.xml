@@ -92,4 +92,23 @@
         <item name="android:backgroundDimEnabled">true</item>
         <item name="android:backgroundDimAmount">0.6</item>
     </style>
+    <style name="BtnPillPrimary">
+        <item name="android:gravity">center</item>
+        <item name="android:minHeight">0dp</item>
+        <item name="android:minWidth">0dp</item>
+        <item name="android:includeFontPadding">false</item>
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">50dp</item>
+        <item name="android:background">@drawable/bg_pill_primary</item>
+        <item name="android:textColor">?attr/pOnAcc</item>
+        <item name="android:textSize">15sp</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:fontFamily">@font/tajawal_medium</item>
+        <item name="android:paddingStart">18dp</item>
+        <item name="android:paddingEnd">18dp</item>
+    </style>
+    <style name="BtnPillOutline" parent="BtnPillPrimary">
+        <item name="android:background">@drawable/bg_pill_outline</item>
+        <item name="android:textColor">?attr/pText</item>
+    </style>
 </resources>

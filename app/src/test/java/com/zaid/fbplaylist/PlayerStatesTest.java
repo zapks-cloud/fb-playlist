@@ -58,7 +58,9 @@ public class PlayerStatesTest {
         a.showError("x");
         assertTrue(a.findViewById(R.id.btn_next).isEnabled());
         assertFalse(a.findViewById(R.id.btn_back10).isEnabled());
-        assertTrue("other tools stay visible", a.findViewById(R.id.ctl_row).isShown() && a.findViewById(R.id.row2).isShown());
+        // rebuilt design: with nothing started the error page fills the screen, so the tool rows are not on screen;
+        // the way out is the error panel itself, and next/previous stay enabled for a video that was loading
+        assertFalse("tools hidden behind the error page", a.findViewById(R.id.ctl_row).isShown() || a.findViewById(R.id.row2).isShown());
         assertTrue(a.findViewById(R.id.state_panel).isShown());
     }
     @Test public void videoRegionIs16by9AndTopBarIs48dpPlusInset() {
@@ -244,7 +246,7 @@ public class PlayerStatesTest {
         a.refreshHomeText(); assertEquals(View.VISIBLE, a.emptyPanel.getVisibility());
         a.showManageLinks(l); ShadowLooper.idleMainLooper();
         View root = org.robolectric.shadows.ShadowDialog.getLatestDialog().getWindow().getDecorView();
-        View use = ScreenShots.findText(root, android.widget.Button.class, a.getString(R.string.links_use));
+        View use = findByText(root, android.widget.Button.class, a.getString(R.string.links_use));   // the rebuilt pill carries a play glyph before the label
         assertNotNull(use);
         int tok = a.token;
         use.performClick(); ShadowLooper.idleMainLooper();
@@ -258,6 +260,16 @@ public class PlayerStatesTest {
         assertNotNull(a.findViewById(R.id.home_settings));
         a.showHome();
         android.view.ViewGroup row = (android.view.ViewGroup) a.findViewById(R.id.home_settings).getParent();
-        assertEquals(1, row.getChildCount());
+        assertEquals(3, row.getChildCount());   // his home bar: settings, the app title, and the one list button
+    }
+    static View findByText(View root, Class<?> cls, String label) {
+        if (cls.isInstance(root) && root instanceof android.widget.TextView
+                && ((android.widget.TextView) root).getText().toString().contains(label)) return root;
+        if (root instanceof android.view.ViewGroup)
+            for (int i = 0; i < ((android.view.ViewGroup) root).getChildCount(); i++) {
+                View v = findByText(((android.view.ViewGroup) root).getChildAt(i), cls, label);
+                if (v != null) return v;
+            }
+        return null;
     }
 }

@@ -331,7 +331,8 @@ public class ScreenShots {
             assertEquals(3, a.store.items.size());
             assertFalse(a.store.single);
             snapDialog("list_page_numbered");
-            assertNotNull(findText(ShadowDialog.getLatestDialog().getWindow().getDecorView(), TextView.class, "1. " + a.store.items.get(0).title));
+            // rebuilt list rows: a number badge next to the title instead of "1. title" in one line
+            assertNotNull(findText(ShadowDialog.getLatestDialog().getWindow().getDecorView(), TextView.class, a.store.items.get(0).title));
             View menu = findText(ShadowDialog.getLatestDialog().getWindow().getDecorView(), android.widget.ImageButton.class, null);
             assertNotNull(menu);
         }

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The play-in-ring mark from his splash screen, redrawn as a vector: a tilted ellipse ring around the triangle. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp" android:height="48dp" android:viewportWidth="48" android:viewportHeight="48">
+    <group android:pivotX="24" android:pivotY="24" android:rotation="-16" android:scaleY="0.66">
+        <path android:pathData="M24,11 a13,13 0 1,0 0.01,0"
+            android:strokeColor="?attr/pAcc" android:strokeWidth="3.4" android:strokeAlpha="0.85" android:fillColor="#00000000" />
+    </group>
+    <path android:pathData="M20,15 L34,24 L20,33 Z" android:fillColor="?attr/pAcc" />
+</vector>

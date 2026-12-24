@@ -93,6 +93,9 @@
     <string name="empty_add_first">إضافة أول فيديو</string>
     <string name="empty_title">لا توجد فيديوهات بعد</string>
     <string name="add_title">إضافة فيديو</string>
+    <string name="add_field_hint">أدخل رابط فيديو فيسبوك</string>
+    <string name="paste_from_clip">لصق من الحافظة</string>
+    <string name="paste_clip_empty">الحافظة فارغة أو لا تحتوي على رابط.</string>
     <string name="paste_hint_short">ألصق رابط فيديو أو عدة روابط من فيسبوك</string>
     <string name="add_to_list">إضافة إلى القائمة</string>
     <string name="valid_links_fmt">عدد الروابط الصالحة: %d</string>
@@ -190,6 +193,7 @@
     <string name="upd_row">تحديث التطبيق</string>
     <string name="upd_row_sub">فحص نسخة جديدة وتثبيتها من داخل التطبيق</string>
     <string name="upd_title">تحديث التطبيق</string>
+    <string name="upd_ok_fmt">الإصدار %1$s جاهز للتنزيل</string>
     <string name="upd_current_fmt">النسخة الحالية: %1$s</string>
     <string name="upd_no_source">لم يُضبط رابط التحديث بعد. ألصق رابط ملف التحديث (https) ليفحص التطبيق منه.</string>
     <string name="upd_set_source">رابط ملف التحديث</string>
@@ -215,4 +219,16 @@
     <string name="upd_auto_now">التحديث</string>
     <string name="upd_auto_later">لاحقًا</string>
     <string name="err_yt_gone">روابط يوتيوب لم تعد مدعومة. هذا التطبيق يشغّل فيديوهات فيسبوك فقط.</string>
+    <string name="scheme_title">لون التطبيق</string>
+    <string name="scheme_sub">يُطبَّق على كل الشاشات ومشغّل الفيديو</string>
+    <string name="scheme_blue">أزرق</string>
+    <string name="scheme_purple">بنفسجي</string>
+    <string name="scheme_green">أخضر</string>
+    <string name="scheme_red">أحمر</string>
+    <string name="scheme_pink">وردي</string>
+    <string name="scheme_gold">ذهبي</string>
+    <string name="scheme_row_sub">%1$s</string>
+    <string name="lock_touch">تم قفل اللمس</string>
+    <string name="unlock_touch">اضغط لفتح اللمس</string>
+    <string name="splash_version_fmt">الإصدار %1$s</string>
 </resources>

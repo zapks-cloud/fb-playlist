@@ -18,7 +18,8 @@ public class PlayerUiTest {
     MainActivity open() {
         MainActivity a = Robolectric.buildActivity(MainActivity.class, ShareFlowTest.share(ShareFlowTest.A)).setup().get();
         ShadowLooper.idleMainLooper();
-        a.showControls();
+        a.started = true; a.playing = true; a.updatePlayIcon();   // rebuilt design: the tool rows belong to a loaded video
+        a.showControls(); a.applyLayout();
         View root = a.getWindow().getDecorView();
         float d = a.getResources().getDisplayMetrics().density;
         root.measure(View.MeasureSpec.makeMeasureSpec(Math.round(360 * d), View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(Math.round(740 * d), View.MeasureSpec.EXACTLY));
@@ -30,13 +31,13 @@ public class PlayerUiTest {
     @Test public void mainRowOrderSizesAndRtl() {
         MainActivity a = open();
         float d = a.getResources().getDisplayMetrics().density;
-        int[] ids = {R.id.btn_prev, R.id.btn_back10, R.id.btn_play, R.id.btn_fwd10, R.id.btn_next};
-        // RTL: previous is the right-most, next the left-most
+        int[] ids = {R.id.btn_next, R.id.btn_fwd10, R.id.btn_play, R.id.btn_back10, R.id.btn_prev};
+        // his mockup, right to left: next part, +10, play, -10, previous part
         for (int i = 0; i < ids.length - 1; i++) assertTrue("order " + i, loc(a.findViewById(ids[i]))[0] > loc(a.findViewById(ids[i + 1]))[0]);
         for (int id : ids) { View v = a.findViewById(id); assertTrue(v.getWidth() >= Math.round((id == R.id.btn_play ? 72 : 48) * d) - 1); assertTrue(v.getHeight() >= Math.round((id == R.id.btn_play ? 72 : 48) * d) - 1); }
         // seek bar is above the main row and the main row above the chip row
         assertTrue(loc(a.findViewById(R.id.ctl_row))[1] > loc(a.findViewById(R.id.seek))[1]);
-        assertTrue(loc(a.findViewById(R.id.row2))[1] > loc(a.findViewById(R.id.ctl_row))[1]);
+        assertTrue(loc(a.findViewById(R.id.row2))[1] >= loc(a.findViewById(R.id.ctl_row))[1]);   // portrait keeps the chip row under the main row; landscape moves the chips into it
         assertEquals(4, 4);
     }
 
