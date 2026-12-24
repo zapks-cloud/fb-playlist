@@ -11,7 +11,8 @@ import org.robolectric.shadows.ShadowLooper;
 
 @Config(sdk = 34, qualifiers = "ar-w360dp-h740dp-xhdpi", application = android.app.Application.class)
 public class UpdateShots extends ScreenShots {
-    View top() { return ShadowDialog.getLatestDialog().getWindow().getDecorView(); }
+    android.app.Dialog pageDlg;   // the update page itself: the newest dialog is the download window once a download starts
+    View top() { return (pageDlg != null ? pageDlg : ShadowDialog.getLatestDialog()).getWindow().getDecorView(); }
 
     static String H64 = "ab".repeat(32);
     static String manifest(int code) { return "{\"versionCode\":" + code + ",\"versionName\":\"7.99.0\",\"apkUrl\":\"https://example.com/a.apk\",\"sha256\":\"" + H64 + "\",\"notes\":\"test notes\"}"; }
@@ -22,7 +23,7 @@ public class UpdateShots extends ScreenShots {
     }
     @org.junit.After public void resetHooks() {
         Updater.fetch = Updater::readText; Updater.downloader = Updater::download; Updater.verifier = Updater::verifyApk;
-        Updater.installer = Updater::install; Updater.canInstall = Updater::mayInstall;
+        Updater.installer = Updater::install; Updater.canInstall = Updater::mayInstall; pageDlg = null;
     }
 
     @Test public void updPrompt() throws Exception {
@@ -46,6 +47,7 @@ public class UpdateShots extends ScreenShots {
         snapDialog("upd_settings", true);
         assertNotNull("update row in settings", findText(top(), TextView.class, a.getString(R.string.upd_row)));
         a.showUpdate();
+        pageDlg = ShadowDialog.getLatestDialog();
         String installedName = a.getPackageManager().getPackageInfo(a.getPackageName(), 0).versionName;
         assertEquals("page shows the installed version", BuildConfig.VERSION_NAME, installedName);
         assertNotNull(findText(top(), TextView.class, a.getString(R.string.upd_current_fmt, installedName)));
@@ -125,6 +127,7 @@ public class UpdateShots extends ScreenShots {
         org.robolectric.android.controller.ActivityController<MainActivity> controller = org.robolectric.Robolectric.buildActivity(MainActivity.class).setup();
         MainActivity a = controller.get();
         a.showUpdate();
+        pageDlg = ShadowDialog.getLatestDialog();
         Updater.fetch = u -> manifest(999);
         Button check = (Button) findText(top(), Button.class, a.getString(R.string.upd_check));
         Button dl = (Button) findText(top(), Button.class, a.getString(R.string.upd_download));
@@ -138,30 +141,33 @@ public class UpdateShots extends ScreenShots {
         Updater.installer = (c, f) -> installed[0] = true;
         dl.performClick(); assertTrue(began.await(3, java.util.concurrent.TimeUnit.SECONDS));
         if (destroy) controller.pause().stop().destroy();
-        else ShadowDialog.getLatestDialog().dismiss();
+        else pageDlg.dismiss();
         finish.countDown(); assertTrue(ended.await(3, java.util.concurrent.TimeUnit.SECONDS));
         waitFor(() -> !file[0].exists());
         assertFalse("no installer after page dismissal", installed[0]);
         if (!destroy) {
             a.showUpdate();
+            pageDlg = ShadowDialog.getLatestDialog();
             assertEquals(View.GONE, findText(top(), Button.class, a.getString(R.string.upd_download)).getVisibility());
         }
     }
 
     String statusText(MainActivity a) {
-        TextView best = null;
         android.view.ViewGroup g = (android.view.ViewGroup) top();
         java.util.ArrayList<TextView> all = new java.util.ArrayList<>(); collect(g, all);
-        for (TextView t : all) {
-            String x = t.getText().toString();
-            if (x.equals(a.getString(R.string.upd_confirm_note)) && all.indexOf(t) == all.size() - 1) continue;
-            if (x.startsWith(a.getString(R.string.upd_checking)) || x.equals(a.getString(R.string.upd_latest)) || x.equals(a.getString(R.string.upd_failed_net)) || x.equals(a.getString(R.string.upd_failed_hash))
-                || x.equals(a.getString(R.string.upd_failed_verify)) || x.equals(a.getString(R.string.upd_need_permission)) || x.contains("7.99.0") || x.contains("%") || x.equals(a.getString(R.string.upd_no_source))) best = t;
-        }
-        if (best != null) return best.getText().toString();
-        // handoff: the status line shows the confirm note (the footer has the same text); report it when two are present
-        int n = 0; for (TextView t : all) if (t.getText().toString().equals(a.getString(R.string.upd_confirm_note))) n++;
-        return n >= 2 ? a.getString(R.string.upd_confirm_note) : "";
+        String note = a.getString(R.string.upd_confirm_note);
+        int notes = 0; for (TextView t : all) if (t.getText().toString().equals(note)) notes++;
+        // an exact status line always wins: the page keeps showing the found version ("7.99.0") while it installs
+        java.util.List<String> exact = java.util.Arrays.asList(a.getString(R.string.upd_checking), a.getString(R.string.upd_latest),
+                a.getString(R.string.upd_failed_net), a.getString(R.string.upd_failed_hash), a.getString(R.string.upd_failed_verify),
+                a.getString(R.string.upd_need_permission), a.getString(R.string.upd_no_source));
+        String hit = null;
+        for (TextView t : all) { String x = t.getText().toString(); if (exact.contains(x)) hit = x; }
+        if (hit != null) return hit;
+        if (notes >= 2) return note;   // handoff: the status line shows it and the footer carries the same text
+        for (TextView t : all) { String x = t.getText().toString();
+            if (x.startsWith(a.getString(R.string.upd_checking)) || x.contains("7.99.0") || x.contains("%")) hit = x; }
+        return hit == null ? "" : hit;
     }
     static void collect(View v, java.util.List<TextView> out) {
         if (v instanceof TextView) out.add((TextView) v);
