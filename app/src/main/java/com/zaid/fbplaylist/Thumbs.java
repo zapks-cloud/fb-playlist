@@ -40,6 +40,14 @@ final class Thumbs {
     private static final long RETRY_AFTER_MS = 6 * 3600_000L;
 
     private static final Set<String> inFlight = Collections.synchronizedSet(new HashSet<String>());
+    static int decodes, fetches;   // measurement counters, read by the performance probe
+    // Every row asks for a picture; doing that work on the row's own thread is what froze the lists page and
+    // competed with playback. One queue for the network, one for decoding, both shared by every row.
+    private static final java.util.concurrent.ExecutorService NET = java.util.concurrent.Executors.newSingleThreadExecutor(r -> { Thread t = new Thread(r, "thumb-net"); t.setPriority(Thread.MIN_PRIORITY); return t; });
+    private static final java.util.concurrent.ExecutorService DECODE = java.util.concurrent.Executors.newSingleThreadExecutor(r -> new Thread(r, "thumb-decode"));
+    private static final android.util.LruCache<String, Bitmap> MEM = new android.util.LruCache<String, Bitmap>(8 * 1024 * 1024) {
+        @Override protected int sizeOf(String k, Bitmap b) { return b.getByteCount(); }
+    };
     private static Handler main;   // created on first use, so the parsing helpers work without an Android runtime
     private static Handler main() { if (main == null) main = new Handler(Looper.getMainLooper()); return main; }
 
@@ -67,11 +75,25 @@ final class Thumbs {
         } catch (Throwable t) { return null; }
     }
 
-    /** Puts the saved picture in a row image, or leaves the placeholder when there is none yet. */
-    static void show(Context c, ImageView v, String key) {
-        if (v == null) return;
-        Bitmap b = read(fileFor(c, key), 160, 96);
-        if (b != null) v.setImageBitmap(round(b, 10 * c.getResources().getDisplayMetrics().density));
+    /** Puts the saved picture in a row image, or leaves the placeholder when there is none yet. Never reads the disk here. */
+    static void show(final Context c, final ImageView v, final String key) {
+        if (v == null || key == null) return;
+        Bitmap hit = MEM.get(key);
+        if (hit != null) { v.setImageBitmap(hit); return; }
+        if (v.getTag() == null) v.setTag(key);
+        final Context app = c.getApplicationContext();
+        DECODE.execute(() -> {
+            Bitmap b = MEM.get(key);
+            if (b == null) {
+                decodes++;
+                Bitmap raw = read(fileFor(app, key), 160, 96);
+                if (raw == null) return;
+                b = round(raw, 10 * app.getResources().getDisplayMetrics().density);
+                MEM.put(key, b);
+            }
+            final Bitmap out = b;
+            main().post(() -> { if (key.equals(String.valueOf(v.getTag()))) v.setImageBitmap(out); });
+        });
     }
 
     /** The corners are cut into the picture itself, so the row looks the same on every Android version. */
@@ -95,14 +117,16 @@ final class Thumbs {
         if (prefs != null && System.currentTimeMillis() - prefs.getLong("thumb_try_" + safe(key), 0) < RETRY_AFTER_MS) return;
         if (!inFlight.add(key)) return;
         final Context app = c.getApplicationContext();
-        new Thread(() -> {
+        fetches++;
+        NET.execute(() -> {
             boolean ok = false;
             try { ok = fetch(app, pageUrl, key); } catch (Throwable ignored) { }
             inFlight.remove(key);
             if (!ok) { if (prefs != null) prefs.edit().putLong("thumb_try_" + safe(key), System.currentTimeMillis()).apply(); return; }
+            MEM.remove(key);
             if (v == null) return;
             main().post(() -> { if (key.equals(String.valueOf(v.getTag()))) show(c, v, key); });
-        }, "thumb").start();
+        });
     }
 
     /** Reads the page once, takes its picture address, downloads the picture and saves it under the key. */

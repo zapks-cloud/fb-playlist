@@ -1,7 +1,7 @@
 {
-  "versionCode": 73,
-  "versionName": "7.14.0",
-  "apkUrl": "https://github.com/zapks-cloud/fb-playlist/releases/download/v7.14.0/fbplaylist-7.14.0.apk",
-  "sha256": "7462f120a3dca02a956bafd67517910114e0797cd0694f2a6170cc4bb85ea28b",
-  "notes": "The whole interface rebuilt on the new design, with six colour schemes (blue, purple, green, red, pink, gold), each with a light variant, picked from a new colour page in Settings and remembered after the app closes. Every earlier feature is kept."
+  "versionCode": 72,
+  "versionName": "7.13.2",
+  "apkUrl": "https://github.com/zapks-cloud/fb-playlist/releases/download/v7.13.2/fbplaylist-7.13.2.apk",
+  "sha256": "59d03c625cac31890483e8652ada99236b4ef28284b932650951cb659877c690",
+  "notes": "Free playback asks before using normal data: one dialog with a remember-my-choice box, and the setting text now says the carrier decides whether the traffic is free."
 }

@@ -647,7 +647,8 @@ public class MainActivity extends android.app.Activity {
         overlay.setVisibility(View.GONE);   // pass-through until playback really starts
         loadingView.setVisibility(View.VISIBLE);
         PlaylistStore.Item it = store.items.get(idx);
-        Thumbs.ensure(this, prefs, it.url, PlaylistStore.keyOf(it.url), null);   // a missing picture is fetched again when the video is played
+        // a missing picture is fetched again after playback has begun: never in the same breath as the video request
+        h.postDelayed(() -> Thumbs.ensure(this, prefs, it.url, PlaylistStore.keyOf(it.url), null), 5000);
         shownForStart = false;
         startLoadingUi(my);
         updateInfo();
@@ -1835,8 +1836,10 @@ public class MainActivity extends android.app.Activity {
     void refreshAfterListChange() { if (listsDialog != null) refreshLists(); else refreshHomeText(); }
 
     /** How far through a list he is, for his card's percentage: finished videos plus the position inside the current one. */
-    int listPercent(String id) {
-        int n = store.countOf(id);
+    int listPercent(String id) { return listPercent(id, store.countOf(id)); }
+
+    /** Same, for a caller that has already read the list's items: no second parse of the same list. */
+    int listPercent(String id, int n) {
         if (n <= 0) return 0;
         if (store.isFinished(id)) return 100;
         int i = Math.max(0, Math.min(n - 1, store.resumeIdx(id)));
@@ -1867,8 +1870,8 @@ public class MainActivity extends android.app.Activity {
                 Thumbs.show(this, cardThumb, tk);
                 Thumbs.ensure(this, prefs, cardItems.get(0).url, tk, cardThumb);
             }
-            View card = r.homeListCard(l.name, getString(R.string.list_count_fmt, store.countOf(l.id)),
-                    listPercent(l.id), cardThumb, v -> showManageLinks(l));
+            View card = r.homeListCard(l.name, getString(R.string.list_count_fmt, cardItems.size()),
+                    listPercent(l.id, cardItems.size()), cardThumb, v -> showManageLinks(l));
             // fixed half-width so the name always has the room his cards give it, whatever the row holds
             int half = (getResources().getDisplayMetrics().widthPixels - dp(32) - dp(12)) / 2;
             LinearLayout.LayoutParams cp = new LinearLayout.LayoutParams(half, -2);
@@ -1949,8 +1952,8 @@ public class MainActivity extends android.app.Activity {
                 Thumbs.ensure(this, prefs, its.get(0).url, tk, thumb);
             }
             View more = iconBtn(R.drawable.ic_more, getString(R.string.list_actions), v -> listActions(l));
-            body.addView(r.listPageCard(l.name, getString(R.string.list_count_fmt, store.countOf(l.id)),
-                    listPercent(l.id), thumb, more, v -> showManageLinks(l)));
+            body.addView(r.listPageCard(l.name, getString(R.string.list_count_fmt, its.size()),
+                    listPercent(l.id, its.size()), thumb, more, v -> showManageLinks(l)));
         }
         d.setOnDismissListener(x -> { if (listsDialog == d) listsDialog = null; });
         listsDialog = d;
