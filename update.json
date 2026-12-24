@@ -1,7 +1,7 @@
 {
-  "versionCode": 72,
-  "versionName": "7.13.2",
-  "apkUrl": "https://github.com/zapks-cloud/fb-playlist/releases/download/v7.13.2/fbplaylist-7.13.2.apk",
-  "sha256": "59d03c625cac31890483e8652ada99236b4ef28284b932650951cb659877c690",
-  "notes": "Free playback asks before using normal data: one dialog with a remember-my-choice box, and the setting text now says the carrier decides whether the traffic is free."
+  "versionCode": 74,
+  "versionName": "7.14.1",
+  "apkUrl": "https://github.com/zapks-cloud/fb-playlist/releases/download/v7.14.1/fbplaylist-7.14.1.apk",
+  "sha256": "da8692150e7abc6bd8684c9b42acc292d97ad5aded39c798b0d249fa6c46739a",
+  "notes": "The lists page no longer freezes when it opens, videos start sooner, and the launcher icon is back to the 7.13.2 one."
 }
