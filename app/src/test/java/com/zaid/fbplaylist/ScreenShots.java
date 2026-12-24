@@ -32,6 +32,7 @@ public class ScreenShots {
         v.layout(0, 0, v.getMeasuredWidth(), v.getMeasuredHeight());
         Bitmap bm = Bitmap.createBitmap(v.getMeasuredWidth(), v.getMeasuredHeight(), Bitmap.Config.ARGB_8888);
         Canvas c = new Canvas(bm); c.drawColor(0xFF0B0D10); v.draw(c);
+        new java.io.File("/tmp/shots").mkdirs();   // the folder is not guaranteed on a fresh machine or CI runner
         try (FileOutputStream o = new FileOutputStream("/tmp/shots/" + name + ".png")) { bm.compress(Bitmap.CompressFormat.PNG, 100, o); }
     }
     String pre = "w360_";
