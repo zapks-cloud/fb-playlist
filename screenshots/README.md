@@ -3,4 +3,7 @@
 لقطات حقيقية من التطبيق على محاكي أندرويد (API 33) عبر adb screencap.
 
 - [01-launch.png](01-launch.png)
-- [11-tab-1.png](11-tab-1.png)
+- [settings.png](settings.png)
+- [settings-scroll-1.png](settings-scroll-1.png)
+- [resume.png](resume.png)
+- [resume-scroll-1.png](resume-scroll-1.png)
