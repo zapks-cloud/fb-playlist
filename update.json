@@ -1,7 +1,7 @@
 {
-  "versionCode": 74,
-  "versionName": "7.14.1",
-  "apkUrl": "https://github.com/zapks-cloud/fb-playlist/releases/download/v7.14.1/fbplaylist-7.14.1.apk",
-  "sha256": "da8692150e7abc6bd8684c9b42acc292d97ad5aded39c798b0d249fa6c46739a",
-  "notes": "The lists page no longer freezes when it opens, videos start sooner, and the launcher icon is back to the 7.13.2 one."
+  "versionCode": 75,
+  "versionName": "7.15.0",
+  "apkUrl": "https://github.com/zapks-cloud/fb-playlist/releases/download/v7.15.0/fbplaylist-7.15.0.apk",
+  "sha256": "69b17af2d732983d5d491fa6b51c3f4745c7a04334ec9d1af8e8bfeef72e73e4",
+  "notes": "New design across every screen: six full colour palettes from his drawings, page titles in the top bar, settings row icons, list search, a rounded player card and his update page."
 }
