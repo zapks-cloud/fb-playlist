@@ -1,11 +1,96 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Six colour schemes from his mockups. Each scheme is a full theme so every screen, sheet and the player pick it up. -->
+    <!-- Six colour schemes from his mockups. Each scheme is a full palette: the background, card surface, raised
+         surface, border and text tints all come from his own sheet for that colour, not just the accent. -->
     <style name="SchemeBlue" parent="AppDark">
+        <item name="pBg">#010815</item>
+        <item name="pSurface">#0A162B</item>
+        <item name="pElev">#12203A</item>
+        <item name="pBorder">#1A2B45</item>
+        <item name="pStrong">#22374F</item>
+        <item name="pText">#EEF4FF</item>
+        <item name="pSec">#94A9C9</item>
+        <item name="pTer">#6E82A6</item>
         <item name="pAcc">#2E9BFF</item>
         <item name="pAccDeep">#1E5BFF</item>
         <item name="pOnAcc">#04111F</item>
         <item name="pGlow">#2E9BFF</item>
+        <item name="android:windowBackground">#010815</item>
+    </style>
+    <style name="SchemePurple" parent="AppDark">
+        <item name="pBg">#050412</item>
+        <item name="pSurface">#16142B</item>
+        <item name="pElev">#201C3A</item>
+        <item name="pBorder">#2A2444</item>
+        <item name="pStrong">#342C52</item>
+        <item name="pText">#F4EEFF</item>
+        <item name="pSec">#A88FD0</item>
+        <item name="pTer">#7F6BA3</item>
+        <item name="pAcc">#8B5CF6</item>
+        <item name="pAccDeep">#6D28D9</item>
+        <item name="pOnAcc">#0B0618</item>
+        <item name="pGlow">#8B5CF6</item>
+        <item name="android:windowBackground">#050412</item>
+    </style>
+    <style name="SchemeGreen" parent="AppDark">
+        <item name="pBg">#010D0D</item>
+        <item name="pSurface">#0A1A19</item>
+        <item name="pElev">#102624</item>
+        <item name="pBorder">#17332F</item>
+        <item name="pStrong">#1E403A</item>
+        <item name="pText">#EAF6EE</item>
+        <item name="pSec">#7FB59C</item>
+        <item name="pTer">#5C8B78</item>
+        <item name="pAcc">#22C55E</item>
+        <item name="pAccDeep">#15803D</item>
+        <item name="pOnAcc">#04120A</item>
+        <item name="pGlow">#22C55E</item>
+        <item name="android:windowBackground">#010D0D</item>
+    </style>
+    <style name="SchemeRed" parent="AppDark">
+        <item name="pBg">#050101</item>
+        <item name="pSurface">#140E11</item>
+        <item name="pElev">#1E1418</item>
+        <item name="pBorder">#2A1B1F</item>
+        <item name="pStrong">#342229</item>
+        <item name="pText">#FDEDEC</item>
+        <item name="pSec">#C092A0</item>
+        <item name="pTer">#8E6B78</item>
+        <item name="pAcc">#EF4444</item>
+        <item name="pAccDeep">#B91C1C</item>
+        <item name="pOnAcc">#180505</item>
+        <item name="pGlow">#EF4444</item>
+        <item name="android:windowBackground">#050101</item>
+    </style>
+    <style name="SchemePink" parent="AppDark">
+        <item name="pBg">#04040D</item>
+        <item name="pSurface">#140D1D</item>
+        <item name="pElev">#1E1329</item>
+        <item name="pBorder">#291A35</item>
+        <item name="pStrong">#33213F</item>
+        <item name="pText">#FDEBF6</item>
+        <item name="pSec">#D890C0</item>
+        <item name="pTer">#A46C93</item>
+        <item name="pAcc">#EC4899</item>
+        <item name="pAccDeep">#BE185D</item>
+        <item name="pOnAcc">#1A0410</item>
+        <item name="pGlow">#EC4899</item>
+        <item name="android:windowBackground">#04040D</item>
+    </style>
+    <style name="SchemeGold" parent="AppDark">
+        <item name="pBg">#040404</item>
+        <item name="pSurface">#141311</item>
+        <item name="pElev">#1E1C17</item>
+        <item name="pBorder">#2A261E</item>
+        <item name="pStrong">#342F25</item>
+        <item name="pText">#FBF3E4</item>
+        <item name="pSec">#C9A063</item>
+        <item name="pTer">#9A7A4C</item>
+        <item name="pAcc">#F5B301</item>
+        <item name="pAccDeep">#D18A00</item>
+        <item name="pOnAcc">#171000</item>
+        <item name="pGlow">#F5B301</item>
+        <item name="android:windowBackground">#040404</item>
     </style>
     <style name="SchemeBlueLight" parent="AppLight">
         <item name="pAcc">#0B5CBF</item>
@@ -13,23 +98,11 @@
         <item name="pOnAcc">#FFFFFF</item>
         <item name="pGlow">#0B5CBF</item>
     </style>
-    <style name="SchemePurple" parent="AppDark">
-        <item name="pAcc">#8B5CF6</item>
-        <item name="pAccDeep">#6D28D9</item>
-        <item name="pOnAcc">#0B0618</item>
-        <item name="pGlow">#8B5CF6</item>
-    </style>
     <style name="SchemePurpleLight" parent="AppLight">
         <item name="pAcc">#6D28D9</item>
         <item name="pAccDeep">#5B21B6</item>
         <item name="pOnAcc">#FFFFFF</item>
         <item name="pGlow">#6D28D9</item>
-    </style>
-    <style name="SchemeGreen" parent="AppDark">
-        <item name="pAcc">#22C55E</item>
-        <item name="pAccDeep">#15803D</item>
-        <item name="pOnAcc">#04120A</item>
-        <item name="pGlow">#22C55E</item>
     </style>
     <style name="SchemeGreenLight" parent="AppLight">
         <item name="pAcc">#15803D</item>
@@ -37,35 +110,17 @@
         <item name="pOnAcc">#FFFFFF</item>
         <item name="pGlow">#15803D</item>
     </style>
-    <style name="SchemeRed" parent="AppDark">
-        <item name="pAcc">#EF4444</item>
-        <item name="pAccDeep">#B91C1C</item>
-        <item name="pOnAcc">#180505</item>
-        <item name="pGlow">#EF4444</item>
-    </style>
     <style name="SchemeRedLight" parent="AppLight">
         <item name="pAcc">#B91C1C</item>
         <item name="pAccDeep">#991B1B</item>
         <item name="pOnAcc">#FFFFFF</item>
         <item name="pGlow">#B91C1C</item>
     </style>
-    <style name="SchemePink" parent="AppDark">
-        <item name="pAcc">#EC4899</item>
-        <item name="pAccDeep">#BE185D</item>
-        <item name="pOnAcc">#1A0410</item>
-        <item name="pGlow">#EC4899</item>
-    </style>
     <style name="SchemePinkLight" parent="AppLight">
         <item name="pAcc">#BE185D</item>
         <item name="pAccDeep">#9D174D</item>
         <item name="pOnAcc">#FFFFFF</item>
         <item name="pGlow">#BE185D</item>
-    </style>
-    <style name="SchemeGold" parent="AppDark">
-        <item name="pAcc">#F5B301</item>
-        <item name="pAccDeep">#D18A00</item>
-        <item name="pOnAcc">#171000</item>
-        <item name="pGlow">#F5B301</item>
     </style>
     <style name="SchemeGoldLight" parent="AppLight">
         <item name="pAcc">#B45309</item>

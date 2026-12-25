@@ -68,6 +68,39 @@ final class Rows {
     }
 
     /** Settings row: title with optional description under it (takes the free width), then an optional value text and an optional control at the end. */
+    /** Puts his row icon at the start of a settings row. */
+    View withIcon(View row, int iconRes) {
+        if (!(row instanceof LinearLayout)) return row;
+        ImageView ic = new ImageView(c);
+        ic.setImageResource(iconRes);
+        ic.setColorFilter(pal(R.attr.pSec));
+        ic.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(dp(22), dp(22));
+        p.setMarginEnd(dp(14));
+        ((LinearLayout) row).addView(ic, 0, p);
+        return row;
+    }
+
+    /** His red outlined danger button: warning triangle, red label, red hairline border. */
+    View dangerButton(CharSequence label, View.OnClickListener l) {
+        LinearLayout row = new LinearLayout(c);
+        row.setGravity(Gravity.CENTER);
+        row.setBackgroundResource(R.drawable.bg_danger_outline);
+        row.setMinimumHeight(dp(52));
+        row.setPadding(dp(16), dp(12), dp(16), dp(12));
+        row.setClickable(true); row.setFocusable(true);
+        ImageView ic = new ImageView(c);
+        ic.setImageResource(R.drawable.ic_warn);
+        ic.setColorFilter(0xFFFF5C6C);
+        ic.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(dp(20), dp(20));
+        p.setMarginEnd(dp(10));
+        row.addView(ic, p);
+        row.addView(tv(label, 16, 0xFFFF5C6C, R.font.tajawal_medium));
+        row.setOnClickListener(l);
+        return row;
+    }
+
     View settingsRow(CharSequence label, CharSequence sub, CharSequence value, View trailing, View.OnClickListener l) {
         LinearLayout row = new LinearLayout(c);
         row.setGravity(Gravity.CENTER_VERTICAL);
@@ -129,8 +162,8 @@ final class Rows {
         LinearLayout row = new LinearLayout(c);
         row.setGravity(Gravity.CENTER_VERTICAL);
         row.setBackground(rr(pal(R.attr.pSurface), 18));
-        row.setPadding(dp(12), dp(12), dp(8), dp(12));
-        if (thumb != null) { LinearLayout.LayoutParams tp = new LinearLayout.LayoutParams(dp(66), dp(66)); tp.setMarginEnd(dp(12)); thumb.setClipToOutline(true); row.addView(thumb, tp); }
+        row.setPadding(dp(14), dp(14), dp(8), dp(14));
+        if (thumb != null) { LinearLayout.LayoutParams tp = new LinearLayout.LayoutParams(dp(96), dp(96)); tp.setMarginEnd(dp(14)); thumb.setClipToOutline(true); row.addView(thumb, tp); }
         LinearLayout meta = new LinearLayout(c); meta.setOrientation(LinearLayout.VERTICAL);
         TextView n = tv(name, 16, pal(R.attr.pText), R.font.tajawal_bold);
         n.setMaxLines(2); n.setEllipsize(TextUtils.TruncateAt.END);
@@ -190,7 +223,7 @@ final class Rows {
         LinearLayout.LayoutParams mp = new LinearLayout.LayoutParams(0, -2, 1);
         mp.setMarginEnd(dp(10));
         row.addView(meta, mp);
-        if (thumb != null) { LinearLayout.LayoutParams tp = new LinearLayout.LayoutParams(dp(76), dp(50)); tp.setMarginEnd(dp(6)); row.addView(thumb, tp); }   // his rows carry the picture after the name, beside the options
+        if (thumb != null) { LinearLayout.LayoutParams tp = new LinearLayout.LayoutParams(dp(100), dp(60)); tp.setMarginEnd(dp(8)); row.addView(thumb, tp); }   // his rows carry the picture after the name, beside the options
         if (more != null) row.addView(more, new LinearLayout.LayoutParams(dp(40), dp(40)));
         row.setOnClickListener(l);
         LinearLayout wrap = new LinearLayout(c);

@@ -214,9 +214,12 @@ public class PlayerStatesTest {
         a.nativeMode = true; a.started = true; a.nVidW = 720; a.nVidH = 1280; a.applyLayout(); layout(a);
         assertEquals(H, a.videoBox.getLayoutParams().height); assertEquals(W, a.videoBox.getLayoutParams().width);
         a.nVidW = 1280; a.nVidH = 720; a.applyLayout();
-        assertEquals(Math.round(W * 9f / 16f), a.videoBox.getLayoutParams().height);
+        // his player: the 16:9 picture is a card inset 10dp from each edge
+        int insetW = W - Math.round(20 * a.getResources().getDisplayMetrics().density);
+        assertEquals(Math.round(insetW * 9f / 16f), a.videoBox.getLayoutParams().height);
+        assertEquals(insetW, a.videoBox.getLayoutParams().width);
         a.nVidW = 720; a.nVidH = 1280; a.started = false; a.applyLayout();   // still loading: the usual region
-        assertEquals(Math.round(W * 9f / 16f), a.videoBox.getLayoutParams().height);
+        assertEquals(Math.round(insetW * 9f / 16f), a.videoBox.getLayoutParams().height);
     }
     @Test public void backWhileLoadingReturnsHomeInsteadOfLeavingTheApp() {
         MainActivity a = Robolectric.buildActivity(MainActivity.class).setup().get();

@@ -231,4 +231,7 @@
     <string name="lock_touch">تم قفل اللمس</string>
     <string name="unlock_touch">اضغط لفتح اللمس</string>
     <string name="splash_version_fmt">الإصدار %1$s</string>
+    <string name="lists_search">بحث في القوائم</string>
+    <string name="lists_search_hint">اسم القائمة</string>
+    <string name="lists_no_match">لا توجد قائمة بهذا الاسم.</string>
 </resources>

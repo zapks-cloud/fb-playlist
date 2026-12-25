@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Page wash from his mockups: a slightly lifted top fading into the page colour. -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
-    <gradient android:startColor="#FF101A2B" android:centerColor="#FF0A101C" android:endColor="#FF05080F"
+    <gradient android:startColor="?attr/pElev" android:centerColor="?attr/pSurface" android:endColor="?attr/pBg"
         android:angle="270" />
 </shape>

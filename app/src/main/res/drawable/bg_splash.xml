@@ -2,12 +2,12 @@
 <!-- Splash wash from his mockup: near-black with a soft glow behind the mark. -->
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
     <item>
-        <shape android:shape="rectangle"><solid android:color="#FF05080F" /></shape>
+        <shape android:shape="rectangle"><solid android:color="?attr/pBg" /></shape>
     </item>
     <item>
         <shape android:shape="rectangle">
             <gradient android:type="radial" android:gradientRadius="420dp" android:centerX="0.5" android:centerY="0.34"
-                android:startColor="#332E9BFF" android:endColor="#0005080F" />
+                android:startColor="?attr/pElev" android:endColor="?attr/pBg" />
         </shape>
     </item>
 </layer-list>

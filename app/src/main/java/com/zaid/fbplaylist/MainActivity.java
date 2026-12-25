@@ -324,7 +324,7 @@ public class MainActivity extends android.app.Activity {
             row.setLayoutDirection(View.LAYOUT_DIRECTION_LTR); row.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
             row.setMaxLines(3); row.setEllipsize(android.text.TextUtils.TruncateAt.MIDDLE); row.setTextSize(14);
             row.setTypeface(tf(R.font.tajawal_regular));
-            row.setTextColor(dark ? 0xFFF5F7FA : 0xFF14171C);
+            row.setTextColor(dark ? pal(R.attr.pText) : 0xFF14171C);
             row.setCompoundDrawablePadding(dp(12));
             android.graphics.drawable.Drawable pi = getDrawable(R.drawable.ic_play_arrow).mutate(); pi.setTint(0xFF2E9BFF); pi.setBounds(0, 0, dp(24), dp(24));
             row.setCompoundDrawablesRelative(pi, null, null, null);
@@ -581,7 +581,7 @@ public class MainActivity extends android.app.Activity {
     }
 
     void applyThemeToControls() {
-        ((ImageButton) findViewById(R.id.btn_play)).setColorFilter(0xFF0B0D10);   // fixed player colours in both themes: dark glyph on #2E9BFF (about 6:1)
+        ((ImageButton) findViewById(R.id.btn_play)).setColorFilter(pal(R.attr.pOnAcc));   // the glyph follows the scheme accent
         title.setTextColor(Color.parseColor("#F5F7FA"));   // text over the video: #F5F7FA on the dark scrim in both themes
     }
 
@@ -1096,11 +1096,15 @@ public class MainActivity extends android.app.Activity {
         nextPending = true; nextTarget = nx; nextLeft = 5;
         ((TextView) findViewById(R.id.next_title)).setText(store.items.get(nx).title);
         showNextText();
-        findViewById(R.id.next_card).setVisibility(View.VISIBLE);
-        showControls(); updateSeekEnabled();
+        View card = findViewById(R.id.next_card);
+        card.setVisibility(View.VISIBLE);
+        card.bringToFront();   // his overlay is clean: the player chrome never shows through it
+        findViewById(R.id.top_bar).setVisibility(View.GONE);
+        updateSeekEnabled();
         h.postDelayed(nextRun, 1000);
     }
     void showNextText() {
+        findViewById(R.id.top_bar).setVisibility(View.GONE);   // nothing of the player shows around his overlay
         ((TextView) findViewById(R.id.next_sub)).setText(getString(R.string.next_in_fmt, nextLeft));
         ((TextView) findViewById(R.id.next_count)).setText(String.valueOf(nextLeft));
         RingView rv = findViewById(R.id.next_ring);
@@ -1111,6 +1115,7 @@ public class MainActivity extends android.app.Activity {
         if (!nextPending) return;
         nextPending = false;
         findViewById(R.id.next_card).setVisibility(View.GONE);
+        findViewById(R.id.top_bar).setVisibility(View.VISIBLE);
         updateSeekEnabled();
     }
 
@@ -1315,7 +1320,7 @@ public class MainActivity extends android.app.Activity {
         if (kind == ERR_NET && getResources().getConfiguration().orientation != android.content.res.Configuration.ORIENTATION_LANDSCAPE) {
             android.widget.ImageView ic = findViewById(R.id.err_icon);
             ic.setImageResource(R.drawable.ic_wifi_off);
-            android.widget.LinearLayout.LayoutParams ip = new android.widget.LinearLayout.LayoutParams(dp(76), dp(76));
+            android.widget.LinearLayout.LayoutParams ip = new android.widget.LinearLayout.LayoutParams(dp(90), dp(90));
             ip.bottomMargin = dp(12);
             ic.setLayoutParams(ip);
         }
@@ -1349,7 +1354,7 @@ public class MainActivity extends android.app.Activity {
             if (b.getVisibility() != View.VISIBLE) continue;
             boolean pri = b == primary;
             b.setBackgroundResource(pri ? R.drawable.bg_ctl_acc_pill : android.R.color.transparent);
-            b.setTextColor(pri ? 0xFF0B0D10 : 0xFFF5F7FA);
+            b.setTextColor(pri ? pal(R.attr.pOnAcc) : pal(R.attr.pText));
             b.setTextSize(14);
             b.setPadding(dp(4), 0, dp(4), 0);
             android.view.ViewGroup.MarginLayoutParams mp = (android.view.ViewGroup.MarginLayoutParams) b.getLayoutParams();
@@ -1526,9 +1531,11 @@ public class MainActivity extends android.app.Activity {
             int rw, rh;
             tallApplied = tallVideo();
             if (fullscreen || tallApplied) { rw = W; rh = H; }   // a portrait video uses the whole window (fit, never cropped or stretched)
-            else if (W * 9 <= H * 16) { rw = W; rh = Math.round(W * 9f / 16f); }
+            else if (W * 9 <= H * 16) { rw = W - dp(20); rh = Math.round(rw * 9f / 16f); }   // his card is inset from both edges
             else { rh = H; rw = Math.round(H * 16f / 9f); }
             vp.topMargin = 0; vp.width = rw; vp.height = rh; vp.gravity = Gravity.CENTER;
+            videoBox.setBackgroundResource(fullscreen || tallApplied ? 0 : R.drawable.bg_video_card);
+            videoBox.setClipToOutline(!fullscreen && !tallApplied);
             android.widget.FrameLayout.LayoutParams sp = (android.widget.FrameLayout.LayoutParams) statePanel.getLayoutParams();
             boolean errUp = statePanel.getVisibility() == View.VISIBLE;
             // his no-connection page is a full screen of its own, but an error over a video that is already loaded
@@ -1789,20 +1796,25 @@ public class MainActivity extends android.app.Activity {
     Dialog page(String titleText, View body) { return page(titleText, body, null); }
 
     Dialog page(String titleText, View body, View trailing) {   // full screen page with a back button
-        final Dialog d = new Dialog(this, dark ? R.style.AppDark : R.style.AppLight);
+        final Dialog d = new Dialog(this, Scheme.styleId(Scheme.current(prefs), dark));   // pages carry the scheme palette
         d.requestWindowFeature(Window.FEATURE_NO_TITLE);
         LinearLayout box = new LinearLayout(this);
         box.setOrientation(LinearLayout.VERTICAL);
         box.setBackgroundColor(pal(R.attr.pBg));
         LinearLayout top = new LinearLayout(this);
         top.setGravity(Gravity.CENTER_VERTICAL);
-        top.setPadding(dp(16), dp(8) + sbH, dp(16), dp(4));
+        top.setPadding(dp(12), dp(8) + sbH, dp(12), dp(6));
         top.addView(iconBtn(R.drawable.ic_back, getString(R.string.close), v -> d.dismiss()), new LinearLayout.LayoutParams(dp(48), dp(48)));
-        if (trailing != null) { top.addView(new View(this), new LinearLayout.LayoutParams(0, 1, 1)); top.addView(trailing, new LinearLayout.LayoutParams(dp(48), dp(48))); }
+        // his pages carry the title in the bar itself, between the trailing action and the back arrow
+        TextView head = tv(titleText, 20, pal(R.attr.pText), R.font.tajawal_bold);
+        head.setGravity(Gravity.CENTER);
+        head.setMaxLines(1);
+        head.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        LinearLayout.LayoutParams hp = new LinearLayout.LayoutParams(0, -2, 1);
+        hp.setMargins(dp(4), 0, dp(4), 0);
+        top.addView(head, hp);
+        top.addView(trailing != null ? trailing : new View(this), new LinearLayout.LayoutParams(dp(48), dp(48)));
         box.addView(top);
-        TextView head = tv(titleText, 28, pal(R.attr.pText), R.font.tajawal_bold);
-        head.setPadding(dp(24), dp(8), dp(24), dp(12));
-        box.addView(head);
         android.widget.ScrollView sv = new android.widget.ScrollView(this);
         sv.setVerticalScrollBarEnabled(false);
         sv.addView(body);
@@ -1911,6 +1923,11 @@ public class MainActivity extends android.app.Activity {
         String part = getString(R.string.part_n_fmt, idx + 1);
         TextView detail = findViewById(R.id.home_card_detail);
         android.widget.ProgressBar bar = findViewById(R.id.home_card_bar);
+        android.widget.ProgressBar listBar = findViewById(R.id.home_card_bar2);   // his card carries the list progress too
+        if (listBar != null) {
+            listBar.setVisibility(View.VISIBLE);
+            listBar.setProgress(Math.max(0, Math.min(SeekMath.BAR_MAX, Math.round(SeekMath.BAR_MAX * listPercent(id) / 100f))));
+        }
         Button cont = findViewById(R.id.home_continue);
         boolean finished = store.isFinished(id);
         boolean fresh = idx == 0 && pos <= 1 && !finished;
@@ -1929,20 +1946,34 @@ public class MainActivity extends android.app.Activity {
         findViewById(R.id.home_first).setVisibility(fresh ? View.GONE : View.VISIBLE);
     }
 
+    String listFilter = "";   // his search glyph filters the page itself
+
     void showLists() {
         final LinearLayout body = new LinearLayout(this);
         body.setOrientation(LinearLayout.VERTICAL);
         body.setPadding(dp(16), dp(4), dp(16), dp(24));
-        final Dialog d = page(getString(R.string.lists_title), body);
+        View search = iconBtn(R.drawable.ic_search, getString(R.string.lists_search), v -> askText(getString(R.string.lists_search), listFilter, getString(R.string.lists_search_hint), 60, txt -> {
+            listFilter = txt.trim();
+            listsDialog = null;
+            showLists();
+            return true;
+        }));
+        final Dialog d = page(getString(R.string.lists_title), body, search);
         Button nw = pillBtn("+  " + getString(R.string.lists_new), 0);
-        body.addView(nw, lp(-1, dp(50), 4, 0, 4, 16));
+        LinearLayout nwRow = new LinearLayout(this);
+        nwRow.setGravity(Gravity.CENTER_HORIZONTAL);
+        nwRow.addView(nw, new LinearLayout.LayoutParams(dp(200), dp(50)));
+        body.addView(nwRow, lp(-1, -2, 4, 0, 4, 16));
         nw.setOnClickListener(v -> askListName(getString(R.string.lists_new), "", name -> {
             PlaylistStore.ListInfo l = store.createList(name);
             if (l == null) { Toast.makeText(this, R.string.list_name_bad, Toast.LENGTH_LONG).show(); return false; }
             refreshLists(); return true;
         }));
         Rows r = rows();
+        int shown = 0;
         for (final PlaylistStore.ListInfo l : new ArrayList<>(store.lists)) {
+            if (!listFilter.isEmpty() && (l.name == null || !l.name.contains(listFilter))) continue;
+            shown++;
             ImageView thumb = r.thumbView();
             List<PlaylistStore.Item> its = store.itemsOf(l.id);
             if (!its.isEmpty()) {
@@ -1955,6 +1986,7 @@ public class MainActivity extends android.app.Activity {
             body.addView(r.listPageCard(l.name, getString(R.string.list_count_fmt, its.size()),
                     listPercent(l.id, its.size()), thumb, more, v -> showManageLinks(l)));
         }
+        if (shown == 0 && !listFilter.isEmpty()) body.addView(tv(getString(R.string.lists_no_match), 15, pal(R.attr.pTer), R.font.tajawal_regular), lp(-1, -2, 8, 8, 8, 0));
         d.setOnDismissListener(x -> { if (listsDialog == d) listsDialog = null; });
         listsDialog = d;
         d.show();
@@ -2441,21 +2473,21 @@ public class MainActivity extends android.app.Activity {
         final Dialog d = page(getString(R.string.settings_title), body);
         // Playback: auto-next, resume, repeat mode, default quality
         body.addView(groupLabel(getString(R.string.grp_playback)));
-        body.addView(settingsCard(switchRow(getString(R.string.auto_next), null, autoNextOn(), on -> prefs.edit().putBoolean("auto_next", on).apply())));
+        body.addView(settingsCard(rows().withIcon(switchRow(getString(R.string.auto_next), null, autoNextOn(), on -> prefs.edit().putBoolean("auto_next", on).apply()), R.drawable.ic_play_arrow)));
         body.addView(spacer(8));
-        body.addView(settingsCard(switchRow(getString(R.string.resume_pref), null, resumeOn(), on -> prefs.edit().putBoolean("resume", on).apply())));
+        body.addView(settingsCard(rows().withIcon(switchRow(getString(R.string.resume_pref), null, resumeOn(), on -> prefs.edit().putBoolean("resume", on).apply()), R.drawable.ic_clock)));
         body.addView(spacer(8));
-        body.addView(settingsCard(switchRow(getString(R.string.zero_rate), null, zeroRateOn(), on -> { prefs.edit().putBoolean("zero_rate", on).apply(); FbResolver.lite = on; })));
+        body.addView(settingsCard(rows().withIcon(switchRow(getString(R.string.zero_rate), null, zeroRateOn(), on -> { prefs.edit().putBoolean("zero_rate", on).apply(); FbResolver.lite = on; }), R.drawable.ic_fb_view)));
         body.addView(spacer(8));
         final TextView repVal = tv(repeatLabel(repeat), 14, pal(R.attr.pSec), R.font.tajawal_regular);
         final View repRow = settingsRow(getString(R.string.repeat_mode), null, null, repVal, v -> {
             String[] names = {repeatLabel(REPEAT_NONE), repeatLabel(REPEAT_LIST), repeatLabel(REPEAT_ONE)};
             choiceSheet(getString(R.string.repeat_mode), names, repeat, which -> { setRepeat(which, false); repVal.setText(repeatLabel(repeat)); });
         });
-        body.addView(settingsCard(repRow));
+        body.addView(settingsCard(rows().withIcon(repRow, R.drawable.ic_repeat)));
         body.addView(spacer(8));
         final TextView qVal = tv(savedQuality() > 0 ? savedQuality() + "p" : getString(R.string.q_pill_auto), 14, pal(R.attr.pSec), R.font.tajawal_regular);
-        body.addView(settingsCard(settingsRow(getString(R.string.quality_default), null, null, qVal, v -> {
+        body.addView(settingsCard(rows().withIcon(settingsRow(getString(R.string.quality_default), null, null, qVal, v -> {
             final int[] hs = {0, 1080, 720, 480, 360, 240};
             final int sq = savedQuality();
             final java.util.ArrayList<Integer> opts = new java.util.ArrayList<>();
@@ -2468,23 +2500,23 @@ public class MainActivity extends android.app.Activity {
                 qb.addView(designRowSimple(nm, o == sq, x -> { qd.dismiss(); prefs.edit().putInt("q_height", o).apply(); qVal.setText(o == 0 ? getString(R.string.q_pill_auto) : o + "p"); }));
             }
             qd.show();
-        })));
+        }), R.drawable.ic_quality)));
         // Appearance
         body.addView(groupLabel(getString(R.string.grp_appearance)));
         final Switch sw = new Switch(this);
         sw.setThumbDrawable(getDrawable(R.drawable.sw_thumb)); sw.setTrackDrawable(getDrawable(R.drawable.sw_track));
         sw.setShowText(false); sw.setChecked(dark);
-        body.addView(settingsCard(settingsRow(getString(R.string.dark_mode), null, null, sw, v -> sw.toggle())));
+        body.addView(settingsCard(rows().withIcon(settingsRow(getString(R.string.dark_mode), null, null, sw, v -> sw.toggle()), R.drawable.ic_moon)));
         final TextView scVal = tv(getString(Scheme.labelRes(Scheme.current(prefs))), 14, pal(R.attr.pSec), R.font.tajawal_regular);
         body.addView(spacer(8));
-        body.addView(settingsCard(settingsRow(getString(R.string.scheme_title), null, null, scVal, v -> { d.dismiss(); showSchemes(); })));
+        body.addView(settingsCard(rows().withIcon(settingsRow(getString(R.string.scheme_title), null, null, scVal, v -> { d.dismiss(); showSchemes(); }), R.drawable.ic_palette)));
         // About
         String vn = "";
         try { vn = getPackageManager().getPackageInfo(getPackageName(), 0).versionName; } catch (Exception ignored) { }
         body.addView(groupLabel(getString(R.string.grp_about)));
-        body.addView(settingsCard(settingsRow(getString(R.string.version_label), null, vn, null, null)));
+        body.addView(settingsCard(rows().withIcon(settingsRow(getString(R.string.version_label), getString(R.string.app_name), vn, null, null), R.drawable.ic_info)));
         body.addView(spacer(8));
-        body.addView(settingsCard(settingsRow(getString(R.string.upd_row), null, null, null, v -> showUpdate())));
+        body.addView(settingsCard(rows().withIcon(settingsRow(getString(R.string.upd_row), null, null, null, v -> showUpdate()), R.drawable.ic_download)));
         body.addView(spacer(8));
         // Danger zone, last, apart from the normal rows, with its own confirmation
         View gap = spacer(28); body.addView(gap);
@@ -2496,8 +2528,15 @@ public class MainActivity extends android.app.Activity {
             d.dismiss();
             refreshHomeText();
         }));
-        ((TextView) ((LinearLayout) ((LinearLayout) danger).getChildAt(0)).getChildAt(0)).setTextColor(0xFFFF5C6C);
-        LinearLayout dcard = settingsCard(danger);
+        LinearLayout dcard = new LinearLayout(this);   // his red outlined button, not a card row
+        dcard.setOrientation(LinearLayout.VERTICAL);
+        dcard.addView(rows().dangerButton(getString(R.string.reset_all_lists), v -> confirmSheet(getString(R.string.reset_all_lists), getString(R.string.reset_all_msg), getString(R.string.reset_all_lists), true, () -> {
+            store.resetAll();
+            idx = 0; lastPos = 0; pendingResume = 0; dropPre();
+            if (listsDialog != null) { listsDialog.dismiss(); listsDialog = null; }
+            d.dismiss();
+            refreshHomeText();
+        })));
         dcard.setBackground(rr(pal(R.attr.pSurface), 16));
         body.addView(dcard);
         sw.setOnCheckedChangeListener((b2, on) -> {
@@ -2656,8 +2695,10 @@ public class MainActivity extends android.app.Activity {
         final Button dl = pillBtn(getString(R.string.upd_download), 0);
         final Button src = pillBtn(getString(R.string.upd_set_source), 2);
         body.addView(check, lp(-1, dp(56), 0, 4, 0, 0));
-        body.addView(dl, lp(-1, dp(56), 0, 8, 0, 0));
-        body.addView(src, lp(-1, dp(48), 0, 8, 0, 0));
+        dl.setBackgroundResource(R.drawable.bg_pill_outline);   // his page has one solid action; this one is the lighter step
+        dl.setTextColor(pal(R.attr.pAcc));
+        body.addView(dl, lp(-1, dp(48), 0, 10, 0, 0));
+        body.addView(src, lp(-1, dp(40), 0, 6, 0, 0));
         body.addView(tv(getString(R.string.upd_confirm_note), 12, pal(R.attr.pSec), R.font.tajawal_regular), lp(-1, -2, 0, 12, 0, 0));
         dl.setVisibility(View.GONE);
         final Updater.Info[] found = {null};
@@ -2801,7 +2842,7 @@ public class MainActivity extends android.app.Activity {
         box.addView(p.bar, lp(-1, dp(8), 0, 0, 0, 10));
         p.text = tv("", 13, pal(R.attr.pSec), R.font.tajawal_regular);
         box.addView(p.text, lp(-1, -2, 0, 0, 0, 0));
-        Dialog d = new Dialog(this, dark ? R.style.AppDark : R.style.AppLight);
+        Dialog d = new Dialog(this, Scheme.styleId(Scheme.current(prefs), dark));
         d.requestWindowFeature(Window.FEATURE_NO_TITLE);
         d.setContentView(box);
         d.setCancelable(false);
