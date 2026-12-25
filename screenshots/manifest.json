@@ -1,20 +1,20 @@
 {
   "package": "com.zaid.fbplaylist",
-  "captured_at_utc": "2026-12-24T14:39:28Z",
+  "captured_at_utc": "2026-12-25T22:21:30Z",
   "device": {
     "ro.product.model": "sdk_gphone64_x86_64",
     "ro.build.version.sdk": "33"
   },
   "screenshots": [
     "01-launch.png",
-    "settings.png",
-    "settings-scroll-1.png",
-    "resume.png",
-    "resume-scroll-1.png"
+    "11-tab-1.png"
   ],
   "missing": [
     "dup:02-start.png",
     "dup:04-main.png",
-    "tap:Main list"
+    "tap:Settings",
+    "tap:From the start",
+    "tap:Main list",
+    "dup:11-tab-1-scroll-1.png"
   ]
 }
