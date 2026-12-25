@@ -231,4 +231,7 @@
     <string name="lock_touch">Touch locked</string>
     <string name="unlock_touch">Tap to unlock</string>
     <string name="splash_version_fmt">Version %1$s</string>
+    <string name="lists_search">Search lists</string>
+    <string name="lists_search_hint">List name</string>
+    <string name="lists_no_match">No list with that name.</string>
 </resources>
